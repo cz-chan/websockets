@@ -2,6 +2,14 @@ import index from "../public/index.html";
 
 const ROOM = "general-chat"; // nombre de la sala general que quiero creaer
 
+type wsData = {
+	channelId: string;
+};
+type Session = {
+	id: number;
+	sessionId: string;
+};
+
 const server = Bun.serve({
 	// personalizar el puerto
 	port: 3100,
@@ -14,13 +22,52 @@ const server = Bun.serve({
 	},
 
 	fetch(req, server) {
-		// upgrade the request to a WebSocket
-		if (server.upgrade(req)) {
-			return; // do not return a Response
+		// obtenemos el param del channelId -> trabajar a través de searchParams tiene problemas de corrupción
+		// ya que el envío se puede modificar de manera intencional y cambiando algo manual se rompe.
+		// para arreglarlo, se teine que trabajar con cookies (desde el cliente)
+		const CHANNEL_ID = new URL(req.url).searchParams.get("channelId") || ""; // ojo al magic string
+		// console.log({ CHANNEL_ID });
+
+		// consumo de cookies del cliente -> ojo que no es cookies ⬇️ sino cookie en singular
+		const getCookies = new Bun.CookieMap(req.headers.get("cookie") ?? ""); // es como bun consume las cookies
+		const xToken = getCookies.get("X-Token"); // nombre de la cookie que yo he puesto (sintácti. igual)
+
+		// const session = JSON.parse(getCookies.get("session")!); // para evitar el " ! "  ⬇️
+		const rawSession = getCookies.get("session");
+		if (!rawSession) {
+			return new Response("no session", { status: 401 });
 		}
-		return new Response("Upgrade failed", { status: 500 });
+		let session: Session | null = null;
+		try {
+			session = JSON.parse(rawSession);
+		} catch (err) {
+			return new Response("invalid session", { status: 400 });
+		}
+
+		console.log({ CHANNEL_ID, session, xToken });
+
+		server.upgrade(req, {
+			data: {
+				channelId: CHANNEL_ID,
+			},
+		});
+		return undefined;
+
+		// upgrade the request to a WebSocket
+		// if (
+		// 	server.upgrade(req, {
+		// 		data: {
+		// 			channelId: CHANNEL_ID,
+		// 		},
+		// 	})
+		// ) {
+		// 	return; // do not return a Response
+		// }
+		// return new Response("Upgrade failed", { status: 500 });
 	},
 	websocket: {
+		data: {} as wsData,
+
 		message(ws, message: string) {
 			console.log({ ws, message });
 

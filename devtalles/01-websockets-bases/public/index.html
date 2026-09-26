@@ -47,7 +47,21 @@
 		<ul id="messages-item"></ul>
 
 		<script>
-			const wsURL = "ws://localhost:3100/ws";
+			// creación de cookies de manera estandar = session + jwt -----
+			const session = {
+				id: 1,
+				sessionId: "abc123",
+			};
+			const jwt = "untoken-jwt";
+
+			// mandar las cookies al navegador
+			document.cookie = `session=${JSON.stringify(session)}`;
+			document.cookie = `X-Token=${jwt}`; // el X-... indica que es token personalizado
+			/* ---- */
+
+			const CHANNEL_ID = "channel-id";
+
+			const wsURL = `ws://localhost:3100/ws?channelId=${CHANNEL_ID}`;
 			let socket;
 			/**
 			 * los ws puede que no quieras conectarlos de manera inmediata
