@@ -4,7 +4,10 @@ const ROOM = "general-chat"; // nombre de la sala general que quiero creaer
 
 type wsData = {
 	channelId: string;
+	xToken: string;
+	session: Session;
 };
+
 type Session = {
 	id: number;
 	sessionId: string;
@@ -46,9 +49,20 @@ const server = Bun.serve({
 
 		console.log({ CHANNEL_ID, session, xToken });
 
+		/* 
+			el token o la session pueden venir o no al upgrade por lo que necesitas validaciones
+			pero a su vez, estas validaciones pueden hacer que si no viene la sesión, un id o un
+			token que directamente no se conecte porque significaría que ese cliente no está 
+			autoriza o al menos, no ha pasado por las validaciones que requerimos
+		*/
+		if (!xToken) return; // hay que validar el jwt cibtra la forma de firma de los propios tokens
+		if (!session) return;
+
 		server.upgrade(req, {
 			data: {
 				channelId: CHANNEL_ID,
+				xToken: xToken,
+				session: session,
 			},
 		});
 		return undefined;
