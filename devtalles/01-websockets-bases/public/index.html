@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="UTF-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1.0"
+		/>
+		<link
+			rel="icon"
+			href="./favicon.ico"
+		/>
+		<title>websocket client</title>
+	</head>
+	<body>
+		<h1>status</h1>
+		<p
+			id="status"
+			style="
+				color: yellow;
+				background-color: black;
+				width: fit-content;
+				padding: 2px 4px;
+				border-radius: 4px;
+			"
+		>
+			connecting
+		</p>
+
+		<button id="btn-connect">connect</button>
+		<button id="btn-disconnect">disconnect</button>
+
+		<form
+			id="message-form"
+			style="display: none"
+		>
+			<h2>messages</h2>
+			<input
+				type="text"
+				name=""
+				id="input-messages"
+				placeholder="message"
+			/>
+			<button id="send">send message</button>
+		</form>
+
+		<ul id="messages-item"></ul>
+
+		<script>
+			const wsURL = "ws://localhost:3100/ws";
+			let socket;
+			/**
+			 * los ws puede que no quieras conectarlos de manera inmediata
+			 * porque te haga falta algún tipo de credencial
+			 */
+			// implementación nativa del navegador con ws (en local es ws://..., en prod -> wss://...)
+			// let socket = new WebSocket(wsURL);
+			// cada vez que se crea y destruye un ws necesitas uno nuevo y no puedes usar
+			// las credenciales del anterior por eso estamos haciéndolo con let y no const
+
+			const status = document.getElementById("status");
+			const messageForm = document.getElementById("message-form");
+			const messageInput = document.getElementById("input-messages");
+			const messagesContainer = document.getElementById("messages-item");
+
+			const btnCon = document.getElementById("btn-connect");
+			const btnDisc = document.getElementById("btn-disconnect");
+
+			const createWS = () => {
+				socket = new WebSocket(wsURL);
+				// para saber cuándo te conectar al ws
+				socket.onopen = () => {
+					// el onopen salta en el momento en el que alguien abre esa conexión
+					console.log("ws connected");
+					messageForm.style.display = "block";
+					status.textContent = "connected";
+					status.style.color = "yellowgreen";
+				};
+
+				socket.onclose = () => {
+					// el onclose salta en el momento en el que alguien cierra esa conexión
+					console.log("ws disconnected");
+
+					status.textContent = "disconnected";
+					status.style.color = "red";
+					messageForm.style.display = "none";
+				};
+
+				socket.onerror = (event) => {
+					console.log({ error: event });
+				};
+
+				return socket;
+			};
+
+			// para saber cuándo te conectar al ws
+			// socket.onopen = () => {
+			// 	// el onopen salta en el momento en el que alguien abre esa conexión
+			// 	console.log("ws connected");
+			// 	messageForm.style.display = "block";
+			// 	status.textContent = "connected";
+			// 	status.style.color = "yellowgreen";
+			// };
+
+			// socket.onclose = () => {
+			// 	// el onclose salta en el momento en el que alguien cierra esa conexión
+			// 	console.log("ws disconnected");
+			// 	messageForm.style.display = "none";
+			// };
+
+			// socket.onerror = (event) => {
+			// 	console.log({ error: event });
+			// };
+
+			/* creo el socket por primera vez*/
+			socket = createWS();
+			btnDisc.addEventListener("click", () => {
+				// para cerrar la conexión
+				if (socket.readyState !== WebSocket.OPEN) return;
+
+				/*
+					estono es necesario gracias a la función createWS
+
+				*/
+				socket.close();
+			});
+
+			btnCon.addEventListener("click", () => {
+				// para cerrar la conexión
+				/*
+				estono es necesario gracias a la función createWS
+				// no existe un .open como en close por lo que aquí es donde estra la creación del socket de nuevo
+				// socket.();
+				socket = new WebSocket(wsURL); // nueco ws por lo qeu parte de cero, todo los creado anres aquí no
+				// exise a no ser que se lo vuelvas a inyectar. los handlers no existen por eso creas la función
+				// wsHandler y se la inyectas
+				status.textContent = "connected";
+				status.style.color = "yellowgreen";
+				messageForm.style.display = "block";
+				*/
+				if (socket.readyState === WebSocket.OPEN) return;
+				socket = createWS();
+			});
+		</script>
+	</body>
+</html>
