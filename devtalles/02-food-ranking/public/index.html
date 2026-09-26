@@ -109,7 +109,7 @@
 				const li = document.createElement("li");
 				li.textContent = message;
 
-				messagesContainer.appendChild(li);
+				messagesContainer.prepend(li);
 			};
 
 			socket = createWS();
@@ -122,6 +122,7 @@
 
 				*/
 				socket.close();
+				messagesContainer.innerHTML = null;
 			});
 
 			btnCon.addEventListener("click", () => {
