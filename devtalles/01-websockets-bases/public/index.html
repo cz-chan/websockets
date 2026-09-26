@@ -90,7 +90,22 @@
 					console.log({ error: event });
 				};
 
+				// manejo de los mensajes del servidor al cliente
+				socket.onmessage = (event) => {
+					console.log(event.data); // en el .data es donde está el mensaje
+
+					showMessage(event.data);
+				};
+
 				return socket;
+			};
+
+			// función para crear el html
+			const showMessage = (message) => {
+				const li = document.createElement("li");
+				li.textContent = message;
+
+				messagesContainer.appendChild(li);
 			};
 
 			// para saber cuándo te conectar al ws
@@ -126,7 +141,6 @@
 			});
 
 			btnCon.addEventListener("click", () => {
-				// para cerrar la conexión
 				/*
 				estono es necesario gracias a la función createWS
 				// no existe un .open como en close por lo que aquí es donde estra la creación del socket de nuevo
@@ -140,6 +154,31 @@
 				*/
 				if (socket.readyState === WebSocket.OPEN) return;
 				socket = createWS();
+			});
+
+			// para enviar y recibir mensajes servidos <-> cliente
+			messageForm.addEventListener("submit", (e) => {
+				e.preventDefault();
+
+				if (!messageInput.value && messageInput.value.length === 0) return;
+
+				/*
+					si quisieras que le mensaje que el cliente manda tb lo vea el mismo,
+					y no necesitas ninguna trazabilidad del id o demás elementos que le 
+					añade el servidor ws para identificarlo, porque simplemente es un mssg,
+					puede hacer un renderizado del mensaje en el mismo cliente sin pasar
+					por el servidor 
+					
+					showMessage(messageInput.value) // esto muestra el mensaje que el cliente mismo mandó
+					
+					pero si quisieras hacerlo en el lado del servidor, tendrías que usar el
+					ws.send(message); del websocket message que está alado del .publish()
+
+					a nivel eficiencia, siempre es mejro no pasar por el backend si no es necesario
+				*/
+
+				socket.send(messageInput.value);
+				messageInput.value = null;
 			});
 		</script>
 	</body>
