@@ -16,4 +16,4 @@ export type FOODS =
 	| "INDIAN"
 	| "FRENCH"
 	| "ARABIC"
-	| "TAILAND";
+	| "THAILAND";
