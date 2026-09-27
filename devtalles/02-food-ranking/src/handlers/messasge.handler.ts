@@ -17,6 +17,14 @@ export const handleAddFood = (payload: unknown): WebSocketResponse => {
 		},
 	};
 };
+
+export const handleGetFoods = (): WebSocketResponse => {
+	return {
+		type: "FOOD_LIST",
+		payload: null,
+	};
+};
+
 export const handleUpdateFood = (payload: unknown): WebSocketResponse => {
 	return {
 		type: "FOOD_UPDATED",
