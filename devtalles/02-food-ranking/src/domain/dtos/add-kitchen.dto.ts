@@ -1,4 +1,4 @@
-import { isKitchen } from "../../utils/kitchen/is-kitchen.ts";
+import { isKitchen } from "../types/kitchen/is-kitchen.validator.ts";
 import type { KITCHENS } from "../types/kitchen/kitchen.type.ts";
 
 export class AddKitchenDTO {
@@ -21,7 +21,7 @@ export class AddKitchenDTO {
 	// public readonly votes: number;
 	// public readonly id: UUIDType;
 
-	constructor(
+	private constructor(
 		// id: UUIDType, // el id no debería venir desde un cliente, nunca. siempre server
 		// votes?: number,
 
