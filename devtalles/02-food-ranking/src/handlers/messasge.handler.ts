@@ -1,5 +1,5 @@
-import type { WebSocketMessage } from "../types/websockets/ws-message.type";
-import type { WebSocketResponse } from "../types/websockets/ws-response.type";
+import type { WebSocketMessage } from "../domain/types/websockets/ws-message.type.ts";
+import type { WebSocketResponse } from "../domain/types/websockets/ws-response.type.ts";
 
 const createErrorResponse = (error: string): WebSocketResponse => {
 	return {
@@ -9,35 +9,35 @@ const createErrorResponse = (error: string): WebSocketResponse => {
 };
 
 // handlers específicos
-export const handleAddFood = (payload: unknown): WebSocketResponse => {
+export const handleaddKitchen = (payload: unknown): WebSocketResponse => {
 	return {
-		type: "FOOD_ADDED",
+		type: "KITCHEN_ADDED",
 		payload: {
-			name: "new food",
+			name: "new KITCHEN",
 		},
 	};
 };
 
-export const handleGetFoods = (): WebSocketResponse => {
+export const handleGetKitchens = (): WebSocketResponse => {
 	return {
-		type: "FOOD_LIST",
+		type: "KITCHEN_LIST",
 		payload: null,
 	};
 };
 
-export const handleUpdateFood = (payload: unknown): WebSocketResponse => {
+export const handleUpdateKitchen = (payload: unknown): WebSocketResponse => {
 	return {
-		type: "FOOD_UPDATED",
+		type: "KITCHEN_UPDATED",
 		payload: {
-			name: "new food",
+			name: "new KITCHEN",
 		},
 	};
 };
-export const handleDeleteFood = (payload: unknown): WebSocketResponse => {
+export const handleDeleteKitchen = (payload: unknown): WebSocketResponse => {
 	return {
-		type: "FOOD_DELETED",
+		type: "KITCHEN_DELETED",
 		payload: {
-			name: "new food",
+			name: "new KITCHEN",
 		},
 	};
 };
@@ -45,7 +45,7 @@ export const handleModifiedVote = (payload: unknown): WebSocketResponse => {
 	return {
 		type: "VOTES_UPDATED",
 		payload: {
-			name: "new food",
+			name: "new KITCHEN",
 		},
 	};
 };
@@ -63,14 +63,14 @@ export const handleMessage = (message: string): WebSocketResponse => {
 		const { type, payload } = jsonData;
 
 		switch (type) {
-			case "ADD_FOOD_TYPE":
-				return handleAddFood(payload);
+			case "ADD_KITCHEN_TYPE":
+				return handleaddKitchen(payload);
 
-			case "UPDATE_FOOD_TYPE":
-				return handleUpdateFood(payload);
+			case "UPDATE_KITCHEN_TYPE":
+				return handleUpdateKitchen(payload);
 
-			case "DELETE_FOOD_TYPE":
-				return handleDeleteFood(payload);
+			case "DELETE_KITCHEN_TYPE":
+				return handleDeleteKitchen(payload);
 
 			case "DECREMENT_VOTE":
 				return handleModifiedVote(payload);

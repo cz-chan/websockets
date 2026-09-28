@@ -1,7 +1,7 @@
-import type { FoodType } from "../types/food/food.type.ts";
-import { generateUUID } from "../utils/generate-uuid.ts";
+import type { KitchenType } from "../domain/types/kitchen/kitchen.type.ts";
+import { generateUUID } from "../utils/uuid/generate-uuid.ts";
 
-const defaultFoods: Omit<FoodType, "id">[] = [
+const defaultKitchens: Omit<KitchenType, "id">[] = [
 	{
 		name: "ITALIAN",
 		color: "rgba(0, 146, 70, 0.2)",
@@ -64,9 +64,9 @@ const defaultFoods: Omit<FoodType, "id">[] = [
 	},
 ];
 
-export const createDefaultFoods = (): FoodType[] => {
-	return defaultFoods.map((food) => ({
-		...food,
+export const createDefaultKitchens = (): KitchenType[] => {
+	return defaultKitchens.map((kitchen) => ({
+		...kitchen,
 		id: generateUUID(),
 	}));
 };

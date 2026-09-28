@@ -10,10 +10,10 @@ export interface WebSocketResponse {
 }
 
 export type ResponseType =
-	| "FOOD_LIST"
-	| "FOOD_ADDED"
-	| "FOOD_UPDATED"
-	| "FOOD_DELETED"
+	| "KITCHEN_LIST"
+	| "KITCHEN_ADDED"
+	| "KITCHEN_UPDATED"
+	| "KITCHEN_DELETED"
 	| "VOTES_UPDATED"
 	| "ERROR";
 

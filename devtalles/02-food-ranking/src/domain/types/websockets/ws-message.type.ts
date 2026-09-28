@@ -5,9 +5,9 @@ export interface WebSocketMessage {
 // TODO: message payload
 
 export type MessageType =
-	| "GET_FOODS"
-	| "ADD_FOOD_TYPE"
-	| "UPDATE_FOOD_TYPE"
-	| "DELETE_FOOD_TYPE"
+	| "GET_KITCHENS"
+	| "ADD_KITCHEN_TYPE"
+	| "UPDATE_KITCHEN_TYPE"
+	| "DELETE_KITCHEN_TYPE"
 	| "INCREMENT_VOTE"
 	| "DECREMENT_VOTE";

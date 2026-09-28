@@ -2,8 +2,8 @@
 
 import { SERVER_CONFIG } from "./config/server.config";
 import index from "../public/index.html";
-import { generateUUID } from "./utils/generate-uuid";
-import type { WebSocketData } from "./types/websockets/ws-data.type";
+import { generateUUID } from "./utils/uuid/generate-uuid";
+import type { WebSocketData } from "./domain/types/websockets/ws-data.type";
 import { handleMessage } from "./handlers/messasge.handler";
 
 export const createServer = () => {
@@ -57,7 +57,7 @@ export const createServer = () => {
 				}
 
 				// la mayoría de types quiero notificar a todos los usurios excepto error y la petición de los tipos de comida
-				if (response.type === "FOODS_LIST") {
+				if (response.type === "KITCHEN_LIST") {
 					ws.send(responseString);
 					return;
 				}
