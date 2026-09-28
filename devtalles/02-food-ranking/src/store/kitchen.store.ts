@@ -1,3 +1,4 @@
+import type { UpdateKitchenFields } from "../domain/dtos/update-kitchen.dto.ts";
 import type {
 	KITCHENS,
 	KitchenType,
@@ -5,7 +6,7 @@ import type {
 import type { UUIDType } from "../domain/types/uuid/uuid.type.ts";
 
 interface KitchenState {
-	food: KitchenType[];
+	kitchen: KitchenType[];
 }
 
 // un store solo guarda cosas y ofrece métodos para leer y cambiarlas
@@ -36,35 +37,54 @@ export class KitchenStore {
 		this.seed = seed;
 
 		// este state inicializa el propio KitchenState con el seed que se le pasa por eso llama al .seed()
-		this.state = { food: this.seed() };
+		this.state = { kitchen: this.seed() };
 	}
 
 	public getAll(): KitchenType[] {
-		return this.state.food;
+		return this.state.kitchen;
 	}
 
 	public findById(id: UUIDType): KitchenType | undefined {
-		return this.state.food.find((food) => food.id === id);
+		return this.state.kitchen.find((kitchen) => kitchen.id === id);
 	}
 
 	// añado este para comprobar cuando suban una kitchen a través del nombre, que no esté repetida
 	public findByName(name: KITCHENS): KitchenType | undefined {
-		return this.state.food.find((k) => k.name === name);
+		return this.state.kitchen.find((k) => k.name === name);
 	}
 
-	public addKitchen(food: KitchenType): void {
-		this.state.food.push(food); // ojo que aquí estamos mutando el arr
+	public addKitchen(kitchen: KitchenType): void {
+		this.state.kitchen.push(kitchen); // ojo que aquí estamos mutando el arr
 	}
 
 	public removeKitchen(id: UUIDType): boolean {
-		const inictilFoodLength = this.state.food.length;
-		this.state.food = this.state.food.filter((food) => food.id !== id);
+		const inictilkitchenLength = this.state.kitchen.length;
+		this.state.kitchen = this.state.kitchen.filter(
+			(kitchen) => kitchen.id !== id,
+		);
 
 		// retorna true si se ha eliminado ya que el length sería menor sino, es que no existia
-		return this.state.food.length < inictilFoodLength;
+		return this.state.kitchen.length < inictilkitchenLength;
+	}
+
+	// store: la ÚNICA forma de cambiar una cocina. solo desde el store,
+	// no desde el service ya que alli solo son reglas de negocio y peticiones
+	// del cambio pero aquí es donde se ejecuta
+	public updateKitchen(
+		id: UUIDType,
+		updates: UpdateKitchenFields,
+	): KitchenType | undefined {
+		const kitchen = this.findById(id);
+
+		if (!kitchen) return undefined;
+
+		// esto asigna las actualizaciones (update) al kitchen que tienes y lo sobreescribe
+		Object.assign(kitchen, updates);
+
+		return kitchen;
 	}
 
 	public resetToOrigin(): void {
-		this.state.food = this.seed();
+		this.state.kitchen = this.seed();
 	}
 }
