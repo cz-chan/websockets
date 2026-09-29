@@ -34,3 +34,9 @@ export const messageSchema = z.object({
 	type: typeSchema,
 	payload: payloadSchema.optional(),
 });
+
+// para validar los tipos del payload de los hanlders
+export type MessageParsed = z.infer<typeof messageSchema>;
+
+// este no lo usamos porque puede venir null pero el messageSchema siempre viene
+// export type MessagePayload = z.infer<typeof payloadSchema>;
