@@ -1,3 +1,9 @@
+// para no tener duplicados los handles de update votes lo que le paso es un type con el Extact
+export type VoteMessageType = Extract<
+	MessageType,
+	"INCREMENT_VOTE" | "DECREMENT_VOTE"
+>;
+
 export interface WebSocketMessage {
 	type: MessageType;
 	payload: unknown;
