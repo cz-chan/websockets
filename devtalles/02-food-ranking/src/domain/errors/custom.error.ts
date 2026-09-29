@@ -7,7 +7,8 @@ export type ErrorCode =
 	| "UNKNOWN_MESSAGE_TYPE"
 	| "KITCHEN_ALREADY_EXISTS"
 	| "KITCHEN_NOT_FOUND"
-	| "INTERNAL_ERROR";
+	| "INTERNAL_ERROR"
+	| "INVALID_VOTE";
 
 export class CustomError extends Error {
 	/*
@@ -38,6 +39,9 @@ export class CustomError extends Error {
 	}
 	static kitchenNotFound(id: UUIDType) {
 		return new CustomError("KITCHEN_NOT_FOUND", `kitchen ${id} not found`);
+	}
+	static votesCannotBeNegative(id: UUIDType) {
+		return new CustomError("INVALID_VOTE", `votes can not be lower than 0`);
 	}
 	static internal() {
 		return new CustomError("INTERNAL_ERROR", "something went wrong");
