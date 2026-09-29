@@ -1,12 +1,19 @@
 // https://bun.com/docs/runtime/http/websockets
 
-import { SERVER_CONFIG } from "./config/server.config";
+import { SERVER_CONFIG } from "./config/server.config.ts";
 import index from "../public/index.html";
-import { generateUUID } from "./utils/uuid/generate-uuid";
-import type { WebSocketData } from "./domain/types/websockets/ws-data.type";
-import { handleMessage } from "./handlers/messasge.handler";
+import { generateUUID } from "./utils/uuid/generate-uuid.ts";
+import type { WebSocketData } from "./domain/types/websockets/ws-data.type.ts";
+import { handleMessage } from "./handlers/messasge.handler.ts";
+import { KitchenService } from "./services/kitchen.service.ts";
+import { KitchenStore } from "./store/kitchen.store.ts";
+import { createDefaultKitchens } from "./data/default-kitchens.data.ts";
 
 export const createServer = () => {
+	// necesito hacer las instancias del store y service para que se use en toda la app
+	const kitchenStore = new KitchenStore(createDefaultKitchens);
+	const kitchenService = new KitchenService(kitchenStore);
+
 	const server = Bun.serve<WebSocketData>({
 		port: SERVER_CONFIG.port,
 
@@ -45,7 +52,7 @@ export const createServer = () => {
 			message(ws, message: string) {
 				// por ahora hago el mssg string pero no es buea práctica
 
-				const response = handleMessage(message);
+				const response = handleMessage(message, kitchenService);
 
 				// aquí es donde hago la serialización del servidor al cliente del json
 				const responseString = JSON.stringify(response);
