@@ -76,6 +76,8 @@ export const createServer = () => {
 
 			close(ws, code, message) {
 				console.log(`client disconnected`);
+
+				ws.unsubscribe(SERVER_CONFIG.defaultChannelName); // elimina la suscripción cuando se cierra
 			}, // a socket is closed
 
 			// drain(ws) {}, // the socket is ready to receive more data
