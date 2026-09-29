@@ -106,10 +106,10 @@
 			};
 
 			const showMessage = (message) => {
-				const li = document.createElement("li");
-				li.textContent = message;
+				const pre = document.createElement("pre");
+				pre.innerHTML = JSON.stringify(JSON.parse(message), null, 2);
 
-				messagesContainer.prepend(li);
+				messagesContainer.prepend(pre);
 			};
 
 			socket = createWS();
