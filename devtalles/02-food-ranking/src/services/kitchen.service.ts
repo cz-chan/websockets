@@ -5,6 +5,8 @@ import { AddKitchenDTO } from "../domain/dtos/add-kitchen.dto.ts";
 import { CustomError } from "../domain/errors/custom.error.ts";
 import type { UpdateKitchenDTO } from "../domain/dtos/update-kitchen.dto.ts";
 import type { UUIDType } from "../domain/types/uuid/uuid.type.ts";
+import type { RemoveKitchenDTO } from "../domain/dtos/remove-kitchen.dto.ts";
+import type { UpdatedKitchenVotesDTO } from "../domain/dtos/vote-kitchen.dto.ts";
 
 // un service contiene las reglas de negocio (validar, votar, ordenar...). usa el store
 // para leer/guardar pero no sabe cómo se guardan los datos ni sabe nada de websockets
@@ -96,13 +98,22 @@ export class KitchenService {
 		// lo debe hacer (y ya lo hace) el kitchen.store
 	}
 
-	public removeKitchen(id: UUIDType) {
+	public removeKitchen(kitchenDto: RemoveKitchenDTO) {
+		const { id } = kitchenDto;
+		const kitchen = this.KitchenStore.findById(id);
+
+		// compruebo si existe antes de borrar nada
+		if (!kitchen) throw CustomError.kitchenNotFound(id);
+
 		this.KitchenStore.removeKitchen(id);
-		const kitchenRemoved = this.KitchenStore.findById(id);
-		return `the kitchen "${kitchenRemoved}" was deleted successfuly`;
+
+		// no puedo devolver un string proque llegaría un "[object Object]"
+		// return `the kitchen "${kitchen}" was deleted successfuly`;
+		return kitchen;
 	}
 
-	public incrementVote(id: UUIDType): KitchenType {
+	public incrementVote(kitchenDto: UpdatedKitchenVotesDTO): KitchenType {
+		const { id } = kitchenDto;
 		const kitchen = this.KitchenStore.findById(id);
 
 		if (!kitchen) throw CustomError.kitchenNotFound(id);
@@ -111,10 +122,15 @@ export class KitchenService {
 
 		return kitchen;
 	}
-	public dicrementVote(id: UUIDType): KitchenType {
+
+	public dicrementVote(kitchenDto: UpdatedKitchenVotesDTO): KitchenType {
+		const { id } = kitchenDto;
 		const kitchen = this.KitchenStore.findById(id);
 
 		if (!kitchen) throw CustomError.kitchenNotFound(id);
+
+		if (kitchen.votes <= 0) throw CustomError.votesCannotBeNegative(id);
+		kitchen.votes -= 1;
 
 		kitchen.votes -= 1;
 
