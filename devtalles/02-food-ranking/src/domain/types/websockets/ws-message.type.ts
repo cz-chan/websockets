@@ -6,8 +6,8 @@ export interface WebSocketMessage {
 
 export type MessageType =
 	| "GET_KITCHENS"
-	| "ADD_KITCHEN_TYPE"
-	| "UPDATE_KITCHEN_TYPE"
-	| "DELETE_KITCHEN_TYPE"
+	| "ADD_KITCHEN"
+	| "UPDATE_KITCHEN"
+	| "DELETE_KITCHEN"
 	| "INCREMENT_VOTE"
 	| "DECREMENT_VOTE";
