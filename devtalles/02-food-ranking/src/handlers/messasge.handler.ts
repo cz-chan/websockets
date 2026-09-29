@@ -1,5 +1,14 @@
-import type { WebSocketMessage } from "../domain/types/websockets/ws-message.type.ts";
+import { AddKitchenDTO } from "../domain/dtos/add-kitchen.dto.ts";
+import { RemoveKitchenDTO } from "../domain/dtos/remove-kitchen.dto.ts";
+import { UpdateKitchenDTO } from "../domain/dtos/update-kitchen.dto.ts";
+import { UpdatedKitchenVotesDTO } from "../domain/dtos/vote-kitchen.dto.ts";
+import { CustomError } from "../domain/errors/custom.error.ts";
+import type {
+	VoteMessageType,
+	WebSocketMessage,
+} from "../domain/types/websockets/ws-message.type.ts";
 import type { WebSocketResponse } from "../domain/types/websockets/ws-response.type.ts";
+import { KitchenService } from "../services/kitchen.service.ts";
 
 const createErrorResponse = (error: string): WebSocketResponse => {
 	return {
@@ -9,48 +18,116 @@ const createErrorResponse = (error: string): WebSocketResponse => {
 };
 
 // handlers específicos
-export const handleaddKitchen = (payload: unknown): WebSocketResponse => {
+export const handleAddKitchen = (
+	payload: any,
+	service: KitchenService,
+): WebSocketResponse => {
+	// como tengo creado el dto, que es para validar el payload, lo creo aquí
+	const [error, addKitchenDto] = AddKitchenDTO.create(payload);
+
+	if (!addKitchenDto) throw CustomError.invalidPayload(error!);
+
+	// if (!payload.name || !payload.color || !payload.borderColor) {
+	// 	throw CustomError.invalidPayload(
+	// 		"Name, color and borderColor are required",
+	// 	);
+	// }
+
+	const newKitchen = service.addkitchen(addKitchenDto);
+
 	return {
 		type: "KITCHEN_ADDED",
 		payload: {
-			name: "new KITCHEN",
+			message: "kitchen added",
+			newKitchen,
 		},
 	};
 };
 
-export const handleGetKitchens = (): WebSocketResponse => {
+export const handleGetKitchens = (
+	service: KitchenService,
+	// no tiene payload porque no hay datos que enviar en el, es un get
+): WebSocketResponse => {
 	return {
 		type: "KITCHEN_LIST",
-		payload: null,
+		payload: service.getAll(),
 	};
 };
 
-export const handleUpdateKitchen = (payload: unknown): WebSocketResponse => {
+export const handleUpdateKitchen = (
+	payload: unknown,
+	service: KitchenService,
+): WebSocketResponse => {
+	const [error, updateKitchenDto] = UpdateKitchenDTO.create(payload);
+
+	if (!updateKitchenDto) throw CustomError.invalidPayload(error!);
+
+	const kitchenUpdated = service.updateKitchen(updateKitchenDto);
+
 	return {
 		type: "KITCHEN_UPDATED",
 		payload: {
-			name: "new KITCHEN",
-		},
-	};
-};
-export const handleDeleteKitchen = (payload: unknown): WebSocketResponse => {
-	return {
-		type: "KITCHEN_DELETED",
-		payload: {
-			name: "new KITCHEN",
-		},
-	};
-};
-export const handleModifiedVote = (payload: unknown): WebSocketResponse => {
-	return {
-		type: "VOTES_UPDATED",
-		payload: {
-			name: "new KITCHEN",
+			message: "kitchen updated",
+			kitchenUpdated,
 		},
 	};
 };
 
-export const handleMessage = (message: string): WebSocketResponse => {
+export const handleDeleteKitchen = (
+	payload: unknown,
+	service: KitchenService,
+): WebSocketResponse => {
+	const [error, removeKitchenDto] = RemoveKitchenDTO.create(payload);
+
+	if (!removeKitchenDto) throw CustomError.invalidPayload(error!);
+
+	const kitchenRemuved = service.removeKitchen(removeKitchenDto);
+
+	return {
+		type: "KITCHEN_DELETED",
+		payload: {
+			message: "Kitchen removed",
+			kitchenRemuved,
+		},
+	};
+};
+
+export const handleModifiedVote = (
+	payload: unknown,
+	service: KitchenService,
+	voteType: VoteMessageType, // para no duplicar increase o decrease
+): WebSocketResponse => {
+	const [error, updatedKitchenVotesDto] =
+		UpdatedKitchenVotesDTO.create(payload);
+
+	if (!updatedKitchenVotesDto) throw CustomError.invalidPayload(error!);
+
+	const kitchen =
+		voteType === "INCREMENT_VOTE"
+			? service.incrementVote(updatedKitchenVotesDto)
+			: service.dicrementVote(updatedKitchenVotesDto);
+
+	return {
+		type: "VOTES_UPDATED",
+		payload: {
+			message: "votes updated",
+			kitchen,
+		},
+	};
+};
+
+//
+// recibo el service por parámetro (inyección de dependencias) porque:
+// - getAll() usa this.KitchenStore, que solo existe en una INSTANCIA (lo pone el constructor),
+//   no en la clase ni en el prototype -> KitchenService.prototype.getAll() rompe en runtime
+// - no puedo crearla aquí: tendría otro store distinto y no vería los datos de los demás
+// - no la importo como global: sería una dependencia oculta y los tests compartirían estado
+// - la crea UNA vez server.ts (composition root) y me la pasa -> la firma dice lo que necesito
+
+export const handleMessage = (
+	message: string,
+	service: KitchenService,
+): WebSocketResponse => {
 	// el message debe validarse que sea el tipo que a JSON.parse "le gusta"
 	// sino se romperá. El message es un string que está serializando a un obj
 	// pq solo puedo enviar string, por eso hago un stringify en el server y ahora un parse
@@ -63,20 +140,23 @@ export const handleMessage = (message: string): WebSocketResponse => {
 		const { type, payload } = jsonData;
 
 		switch (type) {
-			case "ADD_KITCHEN_TYPE":
-				return handleaddKitchen(payload);
+			case "GET_KITCHENS":
+				return handleGetKitchens(service);
 
-			case "UPDATE_KITCHEN_TYPE":
-				return handleUpdateKitchen(payload);
+			case "ADD_KITCHEN":
+				return handleAddKitchen(payload, service);
 
-			case "DELETE_KITCHEN_TYPE":
-				return handleDeleteKitchen(payload);
+			case "UPDATE_KITCHEN":
+				return handleUpdateKitchen(payload, service);
+
+			case "DELETE_KITCHEN":
+				return handleDeleteKitchen(payload, service);
 
 			case "DECREMENT_VOTE":
-				return handleModifiedVote(payload);
+				return handleModifiedVote(payload, service, type);
 
 			case "INCREMENT_VOTE":
-				return handleModifiedVote(payload);
+				return handleModifiedVote(payload, service, type);
 
 			default:
 				return createErrorResponse(`Unknown message type: "${type}"`);
