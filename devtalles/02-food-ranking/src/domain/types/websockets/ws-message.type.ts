@@ -10,10 +10,13 @@ export interface WebSocketMessage {
 }
 // TODO: message payload
 
-export type MessageType =
-	| "GET_KITCHENS"
-	| "ADD_KITCHEN"
-	| "UPDATE_KITCHEN"
-	| "DELETE_KITCHEN"
-	| "INCREMENT_VOTE"
-	| "DECREMENT_VOTE";
+export const MESSAGE_TYPES = [
+	"GET_KITCHENS",
+	"ADD_KITCHEN",
+	"UPDATE_KITCHEN",
+	"DELETE_KITCHEN",
+	"INCREMENT_VOTE",
+	"DECREMENT_VOTE",
+] as const;
+
+export type MessageType = (typeof MESSAGE_TYPES)[number];
