@@ -3,6 +3,10 @@ import { RemoveKitchenDTO } from "../domain/dtos/remove-kitchen.dto.ts";
 import { UpdateKitchenDTO } from "../domain/dtos/update-kitchen.dto.ts";
 import { UpdatedKitchenVotesDTO } from "../domain/dtos/vote-kitchen.dto.ts";
 import { CustomError } from "../domain/errors/custom.error.ts";
+import {
+	messageSchema,
+	type MessageParsed,
+} from "../domain/schemas/ws-message.schema.ts";
 import type {
 	VoteMessageType,
 	WebSocketMessage,
@@ -19,9 +23,16 @@ const createErrorResponse = (error: string): WebSocketResponse => {
 
 // handlers específicos
 export const handleAddKitchen = (
-	payload: any,
+	payload: MessageParsed["payload"], // validación del payload para que no tenga any
 	service: KitchenService,
 ): WebSocketResponse => {
+	if (!payload?.name || !payload?.color || !payload.borderColor) {
+		return createErrorResponse("Name, color and borderColor are required");
+	}
+	if (!payload.id) {
+		return createErrorResponse("kitchen id is required");
+	}
+
 	// como tengo creado el dto, que es para validar el payload, lo creo aquí
 	const [error, addKitchenDto] = AddKitchenDTO.create(payload);
 
@@ -55,9 +66,13 @@ export const handleGetKitchens = (
 };
 
 export const handleUpdateKitchen = (
-	payload: unknown,
+	payload: MessageParsed["payload"], // validación del payload para que no tenga any
 	service: KitchenService,
 ): WebSocketResponse => {
+	if (!payload?.id) {
+		return createErrorResponse("kitchen id is required");
+	}
+
 	const [error, updateKitchenDto] = UpdateKitchenDTO.create(payload);
 
 	if (!updateKitchenDto) throw CustomError.invalidPayload(error!);
@@ -74,9 +89,13 @@ export const handleUpdateKitchen = (
 };
 
 export const handleDeleteKitchen = (
-	payload: unknown,
+	payload: MessageParsed["payload"], // validación del payload para que no tenga any
 	service: KitchenService,
 ): WebSocketResponse => {
+	if (!payload?.id) {
+		return createErrorResponse("kitchen id is required");
+	}
+
 	const [error, removeKitchenDto] = RemoveKitchenDTO.create(payload);
 
 	if (!removeKitchenDto) throw CustomError.invalidPayload(error!);
@@ -93,10 +112,14 @@ export const handleDeleteKitchen = (
 };
 
 export const handleModifiedVote = (
-	payload: unknown,
+	payload: MessageParsed["payload"], // validación del payload para que no tenga any
 	service: KitchenService,
 	voteType: VoteMessageType, // para no duplicar increase o decrease
 ): WebSocketResponse => {
+	if (!payload?.id) {
+		return createErrorResponse("kitchen id is required");
+	}
+
 	const [error, updatedKitchenVotesDto] =
 		UpdatedKitchenVotesDTO.create(payload);
 
@@ -137,7 +160,21 @@ export const handleMessage = (
 		console.log("un message", message);
 		// TODO validar objeto json
 
-		const { type, payload } = jsonData;
+		// el safeParse DA un erro pero NO LANZA un error
+		const parsedResolve = messageSchema.safeParse(jsonData);
+
+		if (!parsedResolve.success) {
+			console.log(parsedResolve.error);
+
+			const errorMessage = parsedResolve.error.issues
+				.map((issue) => issue.message)
+				.join(", ");
+
+			return createErrorResponse(`Validation error ${errorMessage}`);
+		}
+
+		// tipado estricto
+		const { type, payload } = parsedResolve.data;
 
 		switch (type) {
 			case "GET_KITCHENS":
