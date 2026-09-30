@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { use, useState } from "react";
 
 import { Bar } from "react-chartjs-2";
 
@@ -16,6 +16,7 @@ import {
 
 import { Kitchen } from "../types/home/kitchen.type.ts";
 import { KitchenItem } from "../components/KitchenItem.tsx";
+import { WebsocketContext } from "../context/WSContext.tsx";
 
 ChartJS.register(
 	CategoryScale,
@@ -111,6 +112,9 @@ const initialKitchens: Kitchen[] = KITCHENS.map((kitchen, index) => ({
 }));
 
 export const Home = () => {
+	// conectamos el contexto del socket a react
+	const { status } = use(WebsocketContext);
+
 	// creación de los componentes
 	const [kitchens, setKitchens] = useState<Kitchen[]>(initialKitchens);
 
@@ -172,7 +176,7 @@ export const Home = () => {
 	return (
 		<section className="chart-container">
 			<h1>Kitchen's Tier</h1>
-			<span>Conexion: Connecting...</span>
+			<span>Conexion: {status}</span>
 
 			<section className="chart-wrapper">
 				<Bar
