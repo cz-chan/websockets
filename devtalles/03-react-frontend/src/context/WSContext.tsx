@@ -56,14 +56,10 @@ export const WebSocketProvider = ({ children, url }: Props) => {
 		//TODO: onmessage
 
 		return () => {
-			/**
-			 * cada vez que se lance una nueva conexión o se cambie una url,
-			 * es decir, cada vez que el useEffect tenga que actuar, necesitas
-			 * cerrar los ws porque sino mantendrás conexiones abiertas innecesarias
-			 *
-			 */
-
 			/*
+				ada vez que se lance una nueva conexión o se cambie una url,
+			 	es decir, cada vez que el useEffect tenga que actuar, necesitas
+			 	cerrar los ws porque sino mantendrás conexiones abiertas innecesarias
 			  es <= porque readyState es un número y las constantes de WebSocket tb lo son
 			  	CONNECTING = 0
 					OPEN       = 1
@@ -72,7 +68,6 @@ export const WebSocketProvider = ({ children, url }: Props) => {
 				por lo que si <= OPEN es que se cerrará la conexión (ws.close()) cuando el 
 				readyState sea <= 1, es decir, cubre los casos 0 y 1, connecting y open pero 
 				no hará nada cuando se vaya a cerrar op esté cerrada ya
-
 			*/
 			if (ws.readyState <= WebSocket.OPEN) {
 				// tb puedes hacer esto cuando el estado del socket cambies
