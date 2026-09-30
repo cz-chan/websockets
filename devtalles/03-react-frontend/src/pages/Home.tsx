@@ -114,10 +114,48 @@ export const Home = () => {
 	// creación de los componentes
 	const [kitchens, setKitchens] = useState<Kitchen[]>(initialKitchens);
 
-	const updateKitchenName = (id: string, newName: string) => {};
-	const updateKitchenVotes = (id: string, value: number) => {};
-	const addKitchen = () => {};
-	const removeKitchen = (id: string) => {};
+	const updateKitchenName = (id: string, newName: string) => {
+		// console.log({ id, newName });
+
+		// si la kitchen tiene el mismo id, cambia el nombre sino, lo dejas tal cual
+		setKitchens((previous) =>
+			previous.map((kitchen) =>
+				kitchen.id === id ? { ...kitchen, name: newName } : kitchen,
+			),
+		);
+	};
+	const updateKitchenVotes = (id: string, value: number) => {
+		console.log({ id, value });
+
+		setKitchens((previous) =>
+			previous.map((kitchen) =>
+				kitchen.id === id
+					? { ...kitchen, votes: Math.max(0, kitchen.votes + value) }
+					: kitchen,
+			),
+		);
+	};
+	const addKitchen = () => {
+		const setKitchenColor =
+			KITCHEN_COLORS[kitchens.length % KITCHEN_COLORS.length];
+
+		const newKitchen: Kitchen = {
+			id: `${kitchens.length + 1}`,
+			name: `new kitchen`,
+			votes: 0,
+			color: setKitchenColor.bg,
+			borderColor: setKitchenColor.border,
+		};
+
+		// añadir la nueva cocina
+		setKitchens((prev) => [...prev, newKitchen]);
+	};
+	const removeKitchen = (id: string) => {
+		// devuelve todas las kitchens que no sean del id específico
+		const currentKitchens = kitchens.filter((kitchen) => kitchen.id !== id);
+
+		setKitchens(currentKitchens);
+	};
 
 	const chartData: ChartData<"bar"> = {
 		labels: kitchens.map((kitchen) => kitchen.name),
@@ -143,28 +181,28 @@ export const Home = () => {
 				/>
 			</section>
 
-			<div className="controls-serction"></div>
-			<div className="controls-headers">
-				<h2>Kitchen's Config</h2>
-				<button
-					className="btn-add"
-					onClick={addKitchen}
-				>
-					Add Kitchen
-				</button>
-			</div>
-
-			<div className="kitchen-list">
-				{kitchens.map((kitchen) => (
-					<KitchenItem
-						key={kitchen.id}
-						kitchen={kitchen}
-						onNameChange={(newName) => updateKitchenName(kitchen.id, newName)}
-						onVotesChange={updateKitchenVotes}
-						onRemove={() => removeKitchen(kitchen.id)}
-						canRemove={kitchens.length > 1} // no permitimos borrar todas las cocinas
-					/>
-				))}
+			<div className="controls-section">
+				<div className="controls-header">
+					<h2>Kitchen's Config</h2>
+					<button
+						className="btn-add"
+						onClick={addKitchen}
+					>
+						Add Kitchen
+					</button>
+				</div>
+				<div className="kitchen-list">
+					{kitchens.map((kitchen) => (
+						<KitchenItem
+							key={kitchen.id}
+							kitchen={kitchen}
+							onNameChange={(newName) => updateKitchenName(kitchen.id, newName)}
+							onVotesChange={updateKitchenVotes}
+							onRemove={() => removeKitchen(kitchen.id)}
+							canRemove={kitchens.length > 1} // no permitimos borrar todas las cocinas
+						/>
+					))}
+				</div>
 			</div>
 		</section>
 	);
