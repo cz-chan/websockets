@@ -6,7 +6,14 @@ las páginas escuchen los WS pero tb puedes hacerlo por archivo
 (puede venir útil para crear un btn de corazón en mi blog...)
 */
 
-import { createContext, ReactNode, useEffect, useState } from "react";
+import {
+	createContext,
+	ReactNode,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 type WSConnectionStatus = "connecting" | "connected" | "disconnected" | "error";
 
@@ -28,8 +35,17 @@ export const WebSocketProvider = ({ children, url }: Props) => {
 	// tengo que crear la cadena de conexión como se haría en el backend para conectarme al ws
 	const [socket, setSocket] = useState<WebSocket | null>(null); // instancia del socket
 
-	// necesitas un useEffect para que la función del socket se ehecute cada vez que se dispare
-	useEffect(() => {
+	// sueRef para controlar las veces que intenta la reconexión y a la décima deje de intentarlo
+	// ref y no state porque no hace falta que el número sea visto pof el user y evitamos re-render
+	const reconnectCount = useRef(0);
+
+	/*
+	uso un useCallback para envolver la función porque todo lo que esté dentro del 
+	componente de react se va a renderizar cada cez que haya algún cambio en 
+	el children o la url (así está construido) pero lo único que queres es que se
+	reconecte cunado la url cambie
+	*/
+	const connect = useCallback(() => {
 		const ws = new WebSocket(url); // creas el websocket
 
 		// establecer el ws en el state
@@ -53,8 +69,37 @@ export const WebSocketProvider = ({ children, url }: Props) => {
 			console.error({ customError: event });
 		});
 
+		return ws;
+	}, [url]);
+
+	// necesitas un useEffect para que la función del socket se ehecute cada vez que se dispare
+	useEffect(() => {
+		// const ws = new WebSocket(url); // creas el websocket
+
+		// // establecer el ws en el state
+		// // se puede hacer con un .addEventListener o con un ws.onopen
+		// // ws.onopen = () => {
+		// // 	setSocket(ws);
+		// // };
+		// ws.addEventListener("open", () => {
+		// 	setSocket(ws);
+		// 	setStatus("connected");
+		// });
+
+		// ws.addEventListener("close", () => {
+		// 	// puedes hacerlo null o mantenerla (sin hacer este reset a null) por si tienes algún client id
+		// 	setSocket(null);
+		// 	setStatus("disconnected");
+		// });
+
+		// ws.addEventListener("error", (event) => {
+		// 	// puedes hacerlo null o mantenerla (sin hacer este reset a null) por si tienes algún client id
+		// 	console.error({ customError: event });
+		// });
+
 		//TODO: onmessage
 
+		const ws = connect();
 		return () => {
 			/*
 				ada vez que se lance una nueva conexión o se cambie una url,
@@ -74,7 +119,31 @@ export const WebSocketProvider = ({ children, url }: Props) => {
 				ws.close();
 			}
 		};
-	}, [url]);
+	}, [connect]);
+
+	// los useEffect deben crearse por cada trabajo y no juntar 2 de ellos en uno solo para repartir depen.
+	// esta es la función básica de re-conexión
+	useEffect(() => {
+		let interval: ReturnType<typeof setInterval>;
+		if (status === "disconnected") {
+			// para reconectar quieres que intente la conexión cada x tiempo random y autoincremental
+			// para que no todo los clientes se reconecten a la vez y evitar la saturación
+
+			interval = setInterval(() => {
+				console.log("reconnecting every 1 second...");
+
+				connect();
+			}, 1000);
+		}
+
+		// despues del interval y haberte conectado (si es que sucede) quieres limpuar el status
+
+		return () => {
+			if (interval) {
+				clearInterval(interval);
+			}
+		};
+	}, [status, connect]);
 
 	return (
 		// en los providers ya no hace falta usar el .prvider -> WebsocketContext.provider
