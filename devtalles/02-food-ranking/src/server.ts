@@ -4,7 +4,10 @@ import { SERVER_CONFIG } from "./config/server.config.ts";
 import index from "../public/index.html";
 import { generateUUID } from "./utils/uuid/generate-uuid.ts";
 import type { WebSocketData } from "./domain/types/websockets/ws-data.type.ts";
-import { handleMessage } from "./handlers/messasge.handler.ts";
+import {
+	handleGetKitchens,
+	handleMessage,
+} from "./handlers/messasge.handler.ts";
 import { KitchenService } from "./services/kitchen.service.ts";
 import { KitchenStore } from "./store/kitchen.store.ts";
 import { createDefaultKitchens } from "./data/default-kitchens.data.ts";
@@ -43,7 +46,17 @@ export const createServer = () => {
 				// suscribes, por defecto, al cliente al canal
 				ws.subscribe(SERVER_CONFIG.defaultChannelName);
 
-				// TODO: alguien entra por primera vez -> emitir el estado actual del ranking del tipo de comida
+				// hecho: alguien entra por primera vez -> emitir el estado actual del ranking del tipo de comida
+				// es send porqeu al único que le interesa es al nuevo cliente que se conectó
+				ws.send(JSON.stringify(handleGetKitchens(kitchenService)));
+
+				// de esta forma lo que haces es tener dependencia de KITCHEN_LIST cuando ya existe
+				// en el ws-response.type y ya lo has estás creando esa misma respuesta en el
+				// messasge.handler con el handleGetKitchens
+				// JSON.stringify({
+				// 	type: "KITCHEN_LIST",
+				// 	payload: kitchenService.getAll(),
+				// }),
 
 				console.log(`client connected`);
 				console.log(`USER: ${ws.data.clientId}`);
