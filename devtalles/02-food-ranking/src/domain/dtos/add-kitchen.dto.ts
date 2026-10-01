@@ -61,7 +61,12 @@ export class AddKitchenDTO {
 
 		return [
 			undefined,
-			new AddKitchenDTO(name.trim().toUpperCase(), color, borderColor),
+			new AddKitchenDTO(
+				// name.trim().toUpperCase(),  // hacer trim de esta manera da problemas para escribir espacios
+				name.toUpperCase(),
+				color,
+				borderColor,
+			),
 		];
 	}
 }
