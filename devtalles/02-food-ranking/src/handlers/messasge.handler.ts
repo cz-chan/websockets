@@ -29,9 +29,11 @@ export const handleAddKitchen = (
 	if (!payload?.name || !payload?.color || !payload.borderColor) {
 		return createErrorResponse("Name, color and borderColor are required");
 	}
-	if (!payload.id) {
-		return createErrorResponse("kitchen id is required");
-	}
+
+	// en este punto el id no es neceaerio porque no lo envia el ciente sino que lo crea el server
+	// if (!payload.id) {
+	// 	return createErrorResponse("kitchen id is required");
+	// }
 
 	// como tengo creado el dto, que es para validar el payload, lo creo aquí
 	const [error, addKitchenDto] = AddKitchenDTO.create(payload);
