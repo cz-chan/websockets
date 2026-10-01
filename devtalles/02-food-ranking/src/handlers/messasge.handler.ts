@@ -96,11 +96,11 @@ export const handleDeleteKitchen = (
 
 	if (!removeKitchenDto) throw CustomError.invalidPayload(error!);
 
-	const kitchenRemuved = service.removeKitchen(removeKitchenDto);
+	const kitchenRemoved = service.removeKitchen(removeKitchenDto);
 
 	return {
 		type: "KITCHEN_DELETED",
-		payload: kitchenRemuved,
+		payload: kitchenRemoved,
 	};
 };
 
