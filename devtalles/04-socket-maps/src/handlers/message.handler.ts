@@ -1,89 +1,71 @@
 import {
 	messageSchema,
-	type MessageParsed,
+	type ClientRegisterPayload,
 } from "../schemas/websocket-message.schema";
-import { myService } from "../service/my-service.service";
 
-import type { WebSocketMessage, WebSocketResponse } from "../types";
+import type { OutGoingWsMessage } from "../types";
 
-const createErrorResponse = (error: string): WebSocketResponse => {
+interface HandleResult {
+	personal: OutGoingWsMessage[];
+	broadcast: OutGoingWsMessage[];
+}
+
+const createErrorResponse = (error: string): OutGoingWsMessage => {
 	return {
 		type: "ERROR",
 		payload: { error: error },
 	};
 };
 
-//! Handlers específicos
-const handleAddItem = (
-	payload: MessageParsed["payload"],
-): WebSocketResponse => {
-	if (!payload?.name) {
-		return createErrorResponse("Name is required");
-	}
-
-	const newItem = myService.add(payload.name);
-
+export const handleGetClients = (): HandleResult => {
 	return {
-		type: "ITEM_ADDED",
-		payload: newItem,
+		personal: [
+			{
+				type: "CLIENT_STATE",
+				payload: [],
+			},
+		],
+		broadcast: [],
 	};
 };
-
-export const handleGetItems = (): WebSocketResponse => {
+export const handleClienRegister = (
+	clientId: string,
+	payload: ClientRegisterPayload,
+): HandleResult => {
 	return {
-		type: "ITEMS_LIST",
-		payload: myService.getAll(),
+		personal: [],
+		broadcast: [
+			{
+				type: "CLIENT_JOINED",
+				payload: {
+					color: payload.color,
+					clientId: clientId,
+					coords: payload.coords,
+					name: payload.name,
+					updatedAt: 999,
+				},
+			},
+		],
 	};
 };
-
-const handleUpdateItem = (
-	payload: MessageParsed["payload"],
-): WebSocketResponse => {
-	if (!payload?.id) {
-		return createErrorResponse("Item ID is required");
-	}
-
-	const updatedItem = myService.update(payload.id, {
-		name: payload.name,
-	});
-
-	if (!updatedItem) {
-		return createErrorResponse(`Item with id ${payload.id} not found`);
-	}
-
+export const handleClientmoved = (
+	clientId: string,
+	payload: unknown,
+): HandleResult => {
 	return {
-		type: "ITEM_UPDATED",
-		payload: updatedItem,
-	};
-};
-
-const handleDeleteItem = (
-	payload: MessageParsed["payload"],
-): WebSocketResponse => {
-	if (!payload?.id) {
-		return createErrorResponse(`Item with id ${payload?.id} not found`);
-	}
-
-	const deleted = myService.delete(payload.id);
-
-	if (!deleted) {
-		return createErrorResponse(
-			`Item with id ${payload.id} not found or can't be deleted`,
-		);
-	}
-
-	return {
-		type: "ITEM_DELETED",
-		payload: {
-			id: payload.id,
-		},
+		personal: [],
+		broadcast: [],
 	};
 };
 
 //! General Handler o controlador general
-export const handleMessage = (message: string): WebSocketResponse => {
+// este handleMessage controla aquello que queremos mandar a la persona y broadcastear
+export const handleMessage = (
+	clientId: string,
+	rawMessage: string,
+): HandleResult => {
 	try {
-		const jsonData: WebSocketMessage = JSON.parse(message);
+		const jsonData: unknown = JSON.parse(rawMessage);
 		const parsedResult = messageSchema.safeParse(jsonData);
 
 		if (!parsedResult.success) {
@@ -92,25 +74,35 @@ export const handleMessage = (message: string): WebSocketResponse => {
 				.map((issue) => issue.message)
 				.join(", ");
 
-			return createErrorResponse(`Validation error ${errorMessage}`);
+			return {
+				broadcast: [], // no le envio nada a todo el mundo
+				personal: [createErrorResponse(`Validation error ${errorMessage}`)], // se le envia a la persona
+			};
 		}
 
 		const { type, payload } = parsedResult.data;
 
 		switch (type) {
-			case "ADD_ITEM":
-				return handleAddItem(payload);
+			case "GET_CLIENTS":
+				return handleGetClients();
 
-			case "UPDATE_ITEM":
-				return handleUpdateItem(payload);
+			case "CLIENT_REGISTER":
+				return handleClienRegister(clientId, payload);
 
-			case "DELETE_ITEM":
-				return handleDeleteItem(payload);
+			case "CLIENT_MUVING":
+				return handleClientmoved(clientId, payload);
 
-			default:
-				return createErrorResponse(`Unknown message type: ${type}`);
+			default: // dejamos el default por si modificas zod y añades algo
+				return {
+					broadcast: [],
+					personal: [createErrorResponse(`Unknown message type: ${type}`)],
+				};
 		}
 	} catch (error) {
-		return createErrorResponse(`Validation error`);
+		console.error(error); // hay se usaría un winston o manejador de logger. al user nuunca se le manda log
+		return {
+			broadcast: [], // no le envio nada a todo el mundo
+			personal: [createErrorResponse(`Unknown error`)], // se le envia a la persona
+		};
 	}
 };
