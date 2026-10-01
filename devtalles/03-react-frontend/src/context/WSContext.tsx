@@ -15,10 +15,44 @@ import {
 	useState,
 } from "react";
 
+// tipados específicos para la app
+// uso unknown para ser flixible en las siguintes apps pero los payload sabes que son objetos que es lo
+// mínimo que van a tener por loq eu se pueden tipar
+export interface SocketMessage {
+	type: SendType;
+	payload: unknown;
+}
+
+export interface SocketResponse {
+	type: ResponseType;
+	payload: unknown;
+}
+
+// son los mismos tipos (logicamente) que los que se pueden escuchar en ws-message.type.ts
+type SendType =
+	| "GET_KITCHENS"
+	| "ADD_KITCHEN"
+	| "UPDATE_KITCHEN"
+	| "DELETE_KITCHEN"
+	| "INCREMENT_VOTE"
+	| "DECREMENT_VOTE";
+
+type ResponseType =
+	| "KITCHEN_LIST"
+	| "KITCHEN_ADDED"
+	| "KITCHEN_UPDATED"
+	| "KITCHEN_DELETED"
+	| "VOTES_UPDATED"
+	| "ERROR";
+
+// --
+
 type WSConnectionStatus = "connecting" | "connected" | "disconnected" | "error";
 
 interface WSContextState {
 	status: WSConnectionStatus;
+	lastMessage: SocketResponse | null;
+	send: (message: SocketMessage) => void;
 }
 
 export const WebsocketContext = createContext({} as WSContextState);
@@ -35,9 +69,9 @@ export const WebSocketProvider = ({ children, url }: Props) => {
 	// tengo que crear la cadena de conexión como se haría en el backend para conectarme al ws
 	const [socket, setSocket] = useState<WebSocket | null>(null); // instancia del socket
 
-	// sueRef para controlar las veces que intenta la reconexión y a la décima deje de intentarlo
-	// ref y no state porque no hace falta que el número sea visto pof el user y evitamos re-render
-	const reconnectCount = useRef(0);
+	// creo una forma de recibir el último mensaje que el servidor mandó
+	// puedo usar rxjs.dev para crear observables pero vamos a usar la nativa de react
+	const [lastMessage, setLastMessage] = useState<SocketResponse | null>(null);
 
 	/*
 	uso un useCallback para envolver la función porque todo lo que esté dentro del 
@@ -155,7 +189,7 @@ export const WebSocketProvider = ({ children, url }: Props) => {
 	}, [status, connect]);
 
 	// función para enviar eventos al servidor
-	const send = (message: unknown) => {
+	const send = (message: SocketMessage) => {
 		// validaciones
 		if (!socket) throw new Error("socket not connected");
 		if (status !== "connected")
@@ -170,6 +204,15 @@ export const WebSocketProvider = ({ children, url }: Props) => {
 
 	return (
 		// en los providers ya no hace falta usar el .prvider -> WebsocketContext.provider
-		<WebsocketContext value={{ status: status }}>{children}</WebsocketContext>
+		// los values e aquello que yo quiero exponer en el contexto del socket
+		<WebsocketContext
+			value={{
+				status: status,
+				send: send,
+				lastMessage: lastMessage,
+			}}
+		>
+			{children}
+		</WebsocketContext>
 	);
 };
