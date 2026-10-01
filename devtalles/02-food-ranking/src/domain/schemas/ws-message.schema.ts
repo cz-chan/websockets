@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MESSAGE_TYPES } from "../types/websockets/ws-message.type.ts";
-import { KITCHENS_LIST } from "../types/kitchen/kitchen.type";
+// import { KITCHENS_LIST } from "../types/kitchen/kitchen.type.ts";
 import type { UUIDType } from "../types/uuid/uuid.type.ts";
 
 // definición del objeto payload que envia el cliente
@@ -18,13 +18,14 @@ import type { UUIDType } from "../types/uuid/uuid.type.ts";
 
 const typeSchema = z.enum(MESSAGE_TYPES);
 
-const kitchenTypes = z.enum(KITCHENS_LIST);
+// const kitchenTypes = z.enum(KITCHENS_LIST);
 
 const uuidSchema = z.uuid().transform((v) => v as UUIDType);
 
 const payloadSchema = z.object({
 	id: uuidSchema.optional(),
-	name: kitchenTypes.optional(),
+	// name: kitchenTypes.optional(),
+	name: z.string().optional(),
 	color: z.string().optional(),
 	borderColor: z.string().optional(),
 	votes: z.number().optional(),

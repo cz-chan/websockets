@@ -1,4 +1,4 @@
-import type { KITCHENS } from "../types/kitchen/kitchen.type.ts";
+// import type { KITCHENS } from "../types/kitchen/kitchen.type.ts";
 import type { UUIDType } from "../types/uuid/uuid.type.ts";
 
 export type ErrorCode =
@@ -31,7 +31,8 @@ export class CustomError extends Error {
 	static invalidPayload(message: string) {
 		return new CustomError("INVALID_PAYLOAD", message);
 	}
-	static kitchenAlreadyExists(name: KITCHENS) {
+	static kitchenAlreadyExists(name: string) {
+		// static kitchenAlreadyExists(name: KITCHENS) {
 		return new CustomError(
 			"KITCHEN_ALREADY_EXISTS",
 			`kitchen ${name} already exists`,

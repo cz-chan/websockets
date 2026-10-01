@@ -4,7 +4,6 @@ import { generateUUID } from "../utils/uuid/generate-uuid.ts";
 import { AddKitchenDTO } from "../domain/dtos/add-kitchen.dto.ts";
 import { CustomError } from "../domain/errors/custom.error.ts";
 import type { UpdateKitchenDTO } from "../domain/dtos/update-kitchen.dto.ts";
-import type { UUIDType } from "../domain/types/uuid/uuid.type.ts";
 import type { RemoveKitchenDTO } from "../domain/dtos/remove-kitchen.dto.ts";
 import type { UpdatedKitchenVotesDTO } from "../domain/dtos/vote-kitchen.dto.ts";
 
@@ -54,6 +53,7 @@ export class KitchenService {
 
 	public updateKitchen(kitchenDto: UpdateKitchenDTO): KitchenType {
 		const { id, kitchenUpdate } = kitchenDto;
+		// const { id, kitchenUpdate } = kitchenDto;
 
 		// validamos si existe ese id de la kitchen
 		const kitchen = this.KitchenStore.findById(id);
@@ -67,8 +67,14 @@ export class KitchenService {
 			if (sameName && sameName.id !== id)
 				throw CustomError.kitchenAlreadyExists(kitchenUpdate.name);
 		}
+		// if (kitchenUpdate.name !== undefined) {
+		// 	const sameName = this.KitchenStore.findByName(kitchenUpdate.name);
+		// 	if (sameName && sameName.id !== id)
+		// 		throw CustomError.kitchenAlreadyExists(kitchenUpdate.name);
+		// }
 
 		// le mandas la ejecución al .store con el id y el update
+		// const updated = this.KitchenStore.updateKitchen(id, kitchenUpdate);
 		const updated = this.KitchenStore.updateKitchen(id, kitchenUpdate);
 		if (!updated) throw CustomError.kitchenNotFound(id);
 

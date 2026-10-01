@@ -1,6 +1,6 @@
 import type { UpdateKitchenFields } from "../domain/dtos/update-kitchen.dto.ts";
 import type {
-	KITCHENS,
+	// KITCHENS,
 	KitchenType,
 } from "../domain/types/kitchen/kitchen.type.ts";
 import type { UUIDType } from "../domain/types/uuid/uuid.type.ts";
@@ -49,7 +49,8 @@ export class KitchenStore {
 	}
 
 	// añado este para comprobar cuando suban una kitchen a través del nombre, que no esté repetida
-	public findByName(name: KITCHENS): KitchenType | undefined {
+	public findByName(name: string): KitchenType | undefined {
+		// public findByName(name: KITCHENS): KitchenType | undefined {
 		return this.state.kitchen.find((k) => k.name === name);
 	}
 
@@ -72,14 +73,16 @@ export class KitchenStore {
 	// del cambio pero aquí es donde se ejecuta
 	public updateKitchen(
 		id: UUIDType,
-		updates: UpdateKitchenFields,
+		update: UpdateKitchenFields,
+		// updates: UpdateKitchenFields,
 	): KitchenType | undefined {
 		const kitchen = this.findById(id);
 
 		if (!kitchen) return undefined;
 
 		// esto asigna las actualizaciones (update) al kitchen que tienes y lo sobreescribe
-		Object.assign(kitchen, updates);
+		// Object.assign(kitchen, updates);
+		Object.assign(kitchen, update); // objeto → copia name/color/borderColor
 
 		return kitchen;
 	}

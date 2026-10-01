@@ -1,9 +1,10 @@
-import { isKitchen } from "../types/kitchen/is-kitchen.validator.ts";
-import type { KITCHENS } from "../types/kitchen/kitchen.type.ts";
+// import { isKitchen } from "../types/kitchen/is-kitchen.validator.ts";
+// import type { KITCHENS } from "../types/kitchen/kitchen.type.ts";
 
 export class AddKitchenDTO {
 	// ojo que tiene qeu ser public y no private, sino nadie fuera de la clase puede leerlo
-	public readonly name: KITCHENS;
+	public readonly name: string;
+	// public readonly name: KITCHENS;
 	public readonly color: string;
 	public readonly borderColor: string;
 
@@ -25,7 +26,8 @@ export class AddKitchenDTO {
 		// id: UUIDType, // el id no debería venir desde un cliente, nunca. siempre server
 		// votes?: number,
 
-		name: KITCHENS,
+		// name: KITCHENS,
+		name: string,
 		color: string,
 		borderColor: string,
 	) {
@@ -44,7 +46,9 @@ export class AddKitchenDTO {
 		const { name, color, borderColor } = payload as Record<string, unknown>;
 
 		// validaciones de los campos
-		if (!isKitchen(name)) return ["invalid kitchen", undefined];
+		// if (!isKitchen(name)) return ["invalid kitchen", undefined];
+		if (typeof name !== "string" || name.trim() === "")
+			return ["invalid kitchen name", undefined];
 		if (typeof color !== "string") return ["color must be a string", undefined];
 		if (typeof borderColor !== "string")
 			return ["borderColor must be a string", undefined];
@@ -55,6 +59,9 @@ export class AddKitchenDTO {
 
 		// if (!isUUID(id)) return ["invalid id", undefined];
 
-		return [undefined, new AddKitchenDTO(name, color, borderColor)];
+		return [
+			undefined,
+			new AddKitchenDTO(name.trim().toUpperCase(), color, borderColor),
+		];
 	}
 }

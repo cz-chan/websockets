@@ -48,10 +48,7 @@ export const handleAddKitchen = (
 
 	return {
 		type: "KITCHEN_ADDED",
-		payload: {
-			message: "kitchen added",
-			newKitchen,
-		},
+		payload: newKitchen,
 	};
 };
 
@@ -81,10 +78,7 @@ export const handleUpdateKitchen = (
 
 	return {
 		type: "KITCHEN_UPDATED",
-		payload: {
-			message: "kitchen updated",
-			kitchenUpdated,
-		},
+		payload: kitchenUpdated,
 	};
 };
 
@@ -104,10 +98,7 @@ export const handleDeleteKitchen = (
 
 	return {
 		type: "KITCHEN_DELETED",
-		payload: {
-			message: "Kitchen removed",
-			kitchenRemuved,
-		},
+		payload: kitchenRemuved,
 	};
 };
 
@@ -132,10 +123,7 @@ export const handleModifiedVote = (
 
 	return {
 		type: "VOTES_UPDATED",
-		payload: {
-			message: "votes updated",
-			kitchen,
-		},
+		payload: kitchen,
 	};
 };
 
