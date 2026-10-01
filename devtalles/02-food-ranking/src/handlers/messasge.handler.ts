@@ -121,7 +121,7 @@ export const handleModifiedVote = (
 	const kitchen =
 		voteType === "INCREMENT_VOTE"
 			? service.incrementVote(updatedKitchenVotesDto)
-			: service.dicrementVote(updatedKitchenVotesDto);
+			: service.decrementVote(updatedKitchenVotesDto);
 
 	return {
 		type: "VOTES_UPDATED",

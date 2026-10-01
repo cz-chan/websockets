@@ -129,15 +129,13 @@ export class KitchenService {
 		return kitchen;
 	}
 
-	public dicrementVote(kitchenDto: UpdatedKitchenVotesDTO): KitchenType {
+	public decrementVote(kitchenDto: UpdatedKitchenVotesDTO): KitchenType {
 		const { id } = kitchenDto;
 		const kitchen = this.KitchenStore.findById(id);
 
 		if (!kitchen) throw CustomError.kitchenNotFound(id);
 
 		if (kitchen.votes <= 0) throw CustomError.votesCannotBeNegative(id);
-		kitchen.votes -= 1;
-
 		kitchen.votes -= 1;
 
 		return kitchen;
