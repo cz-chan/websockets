@@ -50,16 +50,29 @@
 			const PROJECT_PORT = 3200;
 
 			// creación de cookies de manera estandar = session + jwt -----
-			const session = {
-				id: 1,
-				sessionId: "abc123",
-			};
-			const jwt = "untoken-jwt";
+			// const session = {
+			// 	id: 1,
+			// 	sessionId: "abc123",
+			// };
 
-			// mandar las cookies al navegador
-			document.cookie = `session=${JSON.stringify(session)}`;
-			document.cookie = `X-Token=${jwt}`; // el X-... indica que es token personalizado
+			// const jwt = "untoken-jwt";
+			// // mandar las cookies al navegador
+			// document.cookie = `session=${JSON.stringify(session)}`;
+			// document.cookie = `X-Token=${jwt}`; // el X-... indica que es token personalizado
 			/* ---- */
+
+			// cookies
+			const name = "chema";
+			const color = "pink"; //debe ser aceptado por navegador. color, hex, rgba ...
+			const coords = {
+				lat: 90,
+				lng: 90,
+			};
+
+			// grabación de las cookies en el nav
+			document.cookie = `name=${name}`;
+			document.cookie = `color=${color}`;
+			document.cookie = `coords=${JSON.stringify(coords)}`; // el navegador no puede hacer de una obj una cookie por lo qeu mostraría un [object Object] por lo que hay que pasarlo a string
 
 			const CHANNEL_ID = "channel-id";
 
