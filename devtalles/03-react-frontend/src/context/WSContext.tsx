@@ -69,6 +69,15 @@ export const WebSocketProvider = ({ children, url }: Props) => {
 			console.error({ customError: event });
 		});
 
+		// cada vez que te desconectas del ws necesitas crear de nuevo canal de comunicación y
+		// un listener para poder enviar los mensjaes. el socket (useState) y el ws son el mismo
+		ws.addEventListener("message", (event) => {
+			// console.log(event);
+
+			const message = JSON.parse(event.data); // viene string y tienes que pasarlo a obj
+			console.log({ message });
+		});
+
 		return ws;
 	}, [url]);
 
@@ -144,6 +153,20 @@ export const WebSocketProvider = ({ children, url }: Props) => {
 			}
 		};
 	}, [status, connect]);
+
+	// función para enviar eventos al servidor
+	const send = (message: unknown) => {
+		// validaciones
+		if (!socket) throw new Error("socket not connected");
+		if (status !== "connected")
+			throw new Error("socket not connected (status)");
+
+		// lo pasamos a un string
+		const jsonMessage = JSON.stringify(message);
+
+		// envias el mensaje a través del socket
+		socket.send(jsonMessage);
+	};
 
 	return (
 		// en los providers ya no hace falta usar el .prvider -> WebsocketContext.provider
