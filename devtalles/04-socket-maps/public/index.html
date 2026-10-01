@@ -79,6 +79,12 @@
 			const wsURL = `ws://localhost:${PROJECT_PORT}/ws?channelId=${CHANNEL_ID}`;
 			let socket;
 
+			// para que me sea más facil ahcer un debbug de los messages
+			let message = {
+				type: "GET_CLIENTS",
+				payload: {},
+			};
+
 			const status = document.getElementById("status");
 			const messageForm = document.getElementById("message-form");
 			const messageInput = document.getElementById("input-messages");
