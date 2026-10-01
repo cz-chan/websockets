@@ -110,6 +110,7 @@ export const WebSocketProvider = ({ children, url }: Props) => {
 
 			const message = JSON.parse(event.data); // viene string y tienes que pasarlo a obj
 			console.log({ message });
+			setLastMessage(message);
 		});
 
 		return ws;
