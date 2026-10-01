@@ -1,10 +1,11 @@
 import { z } from "zod";
 
-const ACTIONS = {
+export const CLIENT_ACTIONS = {
 	get: "GET_CLIENTS",
 	register: "CLIENT_REGISTER",
-	muve: "CLIENT_MUVED",
-};
+	move: "CLIENT_MUVING",
+} as const;
+// as const es importante sino TS se quejará de que no es posible proque se puede mutar.
 
 // validación de los distintos payloads
 const latLngSchema = z.object({
@@ -15,21 +16,21 @@ const latLngSchema = z.object({
 // este discriminatedUnion hace que dependiendo algo (type) se muestre un tipo u otro
 export const messageSchema = z.discriminatedUnion("type", [
 	z.object({
-		type: z.literal(ACTIONS.get),
+		type: z.literal(CLIENT_ACTIONS.get),
 		payload: z.undefined().optional(),
 	}),
 	z.object({
-		type: z.literal(ACTIONS.muve),
+		type: z.literal(CLIENT_ACTIONS.register),
 		payload: z.object({
-			clientId: z.uuid("ClientId is requierd"),
+			clientId: z.uuid("clientId is an UUID and is requierd"), // OJO: es un UUID no un string
 			name: z.string("name is requierd").min(2),
-			color: z.string("color is requierd").min(3).optional(),
+			color: z.string("color is requierd").min(3).default("#333"),
 			coords: latLngSchema,
 		}),
 	}),
 
 	z.object({
-		type: z.literal(ACTIONS.register),
+		type: z.literal(CLIENT_ACTIONS.move),
 		payload: z.object({
 			clientId: z.uuid("ClientId is requierd"),
 			coords: latLngSchema,
@@ -58,15 +59,15 @@ export type MessageParsed = z.infer<typeof messageSchema>;
 
 export type GetClientPayload = Extract<
 	MessageParsed,
-	{ type: typeof ACTIONS.get }
+	{ type: typeof CLIENT_ACTIONS.get }
 >["payload"];
 
 export type ClientRegisterPayload = Extract<
 	MessageParsed,
-	{ type: typeof ACTIONS.register }
+	{ type: typeof CLIENT_ACTIONS.register }
 >["payload"];
 
-export type ClientMuvePayload = Extract<
+export type ClientMovePayload = Extract<
 	MessageParsed,
-	{ type: typeof ACTIONS.muve }
+	{ type: typeof CLIENT_ACTIONS.move }
 >["payload"];
