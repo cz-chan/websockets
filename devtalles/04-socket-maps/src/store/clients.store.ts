@@ -53,7 +53,20 @@ export class ClientsStore {
 		return updateClient;
 	}
 
+	/*
+	yo no solo quiero tener borrar sino además decir quién se ha ido por lo que necesito devolver 
+	un clientMarker o undefined (si no se va o hay error)
 	remove(clientId: string): boolean {
 		return this.state.client.delete(clientId);
+	}
+	*/
+
+	// la idea aqui es: leer antes de borrar y devolver lo que había.
+	remove(clientId: string): ClientMarker | undefined {
+		const leftClient = this.state.client.get(clientId); // obtengo al cliente
+		if (!leftClient) return undefined; // si no hay, no sabe qué estás pidiendo
+
+		this.state.client.delete(clientId); // borro el cliente
+		return leftClient; // devuelvo el cliente
 	}
 }
