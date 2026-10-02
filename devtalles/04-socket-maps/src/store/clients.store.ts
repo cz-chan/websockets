@@ -1,4 +1,6 @@
 /**
+ * El store es el lugar donde vas a manejar los datos
+ *
  * vamos a trabajar con Maps (key-value) porque cunaod se tienen una ingente
  * cantidad de websockets entrando-saliendo es más sencillo y eficiente trabajar con
  * mapas en vez de arrays
