@@ -66,7 +66,7 @@ export class ClientsService {
 		return updatedClient;
 	}
 
-	public remuvedClient(clientId: string) {
+	public removedClient(clientId: string) {
 		return this.clientStore.remove(clientId);
 	}
 }
