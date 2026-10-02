@@ -89,7 +89,7 @@ export const handleMessage = (
 			case "CLIENT_REGISTER":
 				return handleClienRegister(clientId, payload);
 
-			case "CLIENT_MUVING":
+			case "CLIENT_MOVING":
 				return handleClientmoved(clientId, payload);
 
 			default: // dejamos el default por si modificas zod y añades algo

@@ -29,7 +29,7 @@ export type IncomingWSMessage =
 			};
 	  }
 	| {
-			type: "CLIENT_MOVED";
+			type: "CLIENT_MOVING";
 			payload: {
 				coords: Latlbg;
 			};
@@ -82,7 +82,7 @@ export type OutGoingWsMessage =
 			payload: ClientMarker;
 	  }
 	| {
-			type: "CLIENT_MOVED";
+			type: "CLIENT_MOVING";
 			payload: {
 				clientId: string;
 				coords: Latlbg;

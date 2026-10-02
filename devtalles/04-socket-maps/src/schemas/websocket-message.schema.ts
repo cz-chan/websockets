@@ -3,7 +3,7 @@ import { z } from "zod";
 export const CLIENT_ACTIONS = {
 	get: "GET_CLIENTS",
 	register: "CLIENT_REGISTER",
-	move: "CLIENT_MUVING",
+	move: "CLIENT_MOVING",
 } as const;
 // as const es importante sino TS se quejará de que no es posible proque se puede mutar.
 
