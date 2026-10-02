@@ -4,6 +4,7 @@ export const CLIENT_ACTIONS = {
 	get: "GET_CLIENTS",
 	register: "CLIENT_REGISTER",
 	move: "CLIENT_MOVING",
+	left: "CLIENT_LEFT",
 } as const;
 // as const es importante sino TS se quejará de que no es posible proque se puede mutar.
 
@@ -19,6 +20,7 @@ export const messageSchema = z.discriminatedUnion("type", [
 		type: z.literal(CLIENT_ACTIONS.get),
 		payload: z.undefined().optional(),
 	}),
+
 	z.object({
 		type: z.literal(CLIENT_ACTIONS.register),
 		payload: z.object({
@@ -32,8 +34,16 @@ export const messageSchema = z.discriminatedUnion("type", [
 	z.object({
 		type: z.literal(CLIENT_ACTIONS.move),
 		payload: z.object({
-			clientId: z.uuid("ClientId is requierd"),
+			clientId: z.uuid("clientId is an UUID and is requierd"),
 			coords: latLngSchema,
+		}),
+	}),
+
+	z.object({
+		type: z.literal(CLIENT_ACTIONS.left),
+		payload: z.object({
+			clientId: z.uuid("clientId is an UUID and is requierd"),
+			name: z.string("name is requierd").min(2),
 		}),
 	}),
 ]);
@@ -70,4 +80,8 @@ export type ClientRegisterPayload = Extract<
 export type ClientMovePayload = Extract<
 	MessageParsed,
 	{ type: typeof CLIENT_ACTIONS.move }
+>["payload"];
+export type ClientLeftPayload = Extract<
+	MessageParsed,
+	{ type: typeof CLIENT_ACTIONS.left }
 >["payload"];
