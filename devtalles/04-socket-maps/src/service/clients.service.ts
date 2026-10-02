@@ -70,7 +70,16 @@ export class ClientsService {
 		return updatedClient;
 	}
 
-	public leftClient(clientId: string) {
+	// la idea es la misma que en el store, leer antes de borrar y devolver lo leido
+	public leftClient(
+		clientId: string,
+		// input: ClientLeftPayload, // no hace falta porque no tengo que propagar ni usar ningún payload
+		// con el getById cojo al usuario
+	): ClientMarker | undefined {
+		//! no hacen falta estas dos porque en el método remove del store ya hago la validación de getById
+		// const leftUser = this.clientStore.getById(clientId);
+		// if (!leftUser) return undefined;
+
 		return this.clientStore.remove(clientId);
 	}
 }

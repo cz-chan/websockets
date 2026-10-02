@@ -1,6 +1,5 @@
 import {
 	messageSchema,
-	type ClientLeftPayload,
 	type ClientMovePayload,
 	type ClientRegisterPayload,
 } from "../schemas/websocket-message.schema";
@@ -111,16 +110,17 @@ export const handleClientMoved = (
 	};
 };
 
+// esta función no la llama el cliente (ws) proque ya se ha ido,
+// la llama el server cuando detecta que se ha ido
 export const handleClientLeft = (
 	clientId: string,
-	payload: ClientLeftPayload,
+	// payload: ClientLeftPayload,
 	service: ClientsService,
 ): HandleResult => {
-	const isClientLeft = service.leftClient(clientId);
-	// no puedo retornar el leftClient porque es un boolean por lo que puedo retornar el propio objeto
-	// con únicamente el id y el nombre y ay. el nombre porque es más útil para otros usuarios y no un id
+	const clientLeft = service.leftClient(clientId);
 
-	if (isClientLeft) {
+	// si no es undefined
+	if (clientLeft) {
 		return {
 			personal: [],
 			broadcast: [
@@ -128,11 +128,14 @@ export const handleClientLeft = (
 					type: "CLIENT_LEFT",
 					payload: {
 						clientId: clientId,
+						name: clientLeft.name,
 					},
 				},
 			],
 		};
 	}
+
+	// si es undefined
 	return {
 		personal: [],
 		broadcast: [],
@@ -192,8 +195,17 @@ export const handleMessage = (
 			case "CLIENT_MOVING":
 				return handleClientMoved(clientId, payload, service);
 
+			/*
+			No es un mensaje del cliente, es un evento del ciclo de vida del socket. 
+			El servidor detecta la salida con close. El cliente puede irse sin avisar 
+			(cierra la pestaña, se queda sin red...).
+
+			y Si lo mandara un cliente conectado, se borraría del store pero su socket 
+			seguiría abierto lo que daría un estado inconsistente
+
 			case "CLIENT_LEFT":
-				return handleClientLeft(clientId, payload, service);
+				return handleClientLeft(clientId, service);
+			*/
 
 			default: // dejamos el default por si modificas zod y añades algo
 				return {

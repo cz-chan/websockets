@@ -4,7 +4,7 @@ export const CLIENT_ACTIONS = {
 	get: "GET_CLIENTS",
 	register: "CLIENT_REGISTER",
 	move: "CLIENT_MOVING",
-	left: "CLIENT_LEFT",
+	// left: "CLIENT_LEFT",
 } as const;
 // as const es importante sino TS se quejará de que no es posible proque se puede mutar.
 
@@ -39,6 +39,12 @@ export const messageSchema = z.discriminatedUnion("type", [
 		}),
 	}),
 
+	/* 
+	el motivo de quitar esta acción del mensaje que reciben los usuarios es que 
+	aun recibiendo este mensaje y borrándose del store, su socket seguiría abierto
+
+	por lo que tendría que quitar el 'CLIENT_LEFT' de todos los sitios y sus types
+	
 	z.object({
 		type: z.literal(CLIENT_ACTIONS.left),
 		payload: z.object({
@@ -46,6 +52,7 @@ export const messageSchema = z.discriminatedUnion("type", [
 			name: z.string("name is requierd").min(2),
 		}),
 	}),
+	*/
 ]);
 
 // const typeSchema = z.enum([
@@ -81,7 +88,8 @@ export type ClientMovePayload = Extract<
 	MessageParsed,
 	{ type: typeof CLIENT_ACTIONS.move }
 >["payload"];
-export type ClientLeftPayload = Extract<
-	MessageParsed,
-	{ type: typeof CLIENT_ACTIONS.left }
->["payload"];
+
+// export type ClientLeftPayload = Extract<
+// 	MessageParsed,
+// 	{ type: typeof CLIENT_ACTIONS.left }
+// >["payload"];

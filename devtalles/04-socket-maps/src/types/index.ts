@@ -91,5 +91,5 @@ export type OutGoingWsMessage =
 	  }
 	| {
 			type: "CLIENT_LEFT";
-			payload: { clientId: string };
+			payload: { clientId: string; name: string }; // pongo name para poder devoler el usuario que se fue
 	  };
