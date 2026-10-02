@@ -1,7 +1,10 @@
 import {
 	messageSchema,
+	type ClientLeftPayload,
+	type ClientMovePayload,
 	type ClientRegisterPayload,
 } from "../schemas/websocket-message.schema";
+import { ClientsService } from "../service/clients.service";
 
 import type { OutGoingWsMessage } from "../types";
 
@@ -17,12 +20,14 @@ const createErrorResponse = (error: string): OutGoingWsMessage => {
 	};
 };
 
-export const handleGetClients = (): HandleResult => {
+export const handleGetClients = (service: ClientsService): HandleResult => {
+	// paso el clientsServices coo parámetros para no creaer dependencias ocultas y tenerlo todo en el service
 	return {
+		// un getAll suele ser un mensaje personal porque suele querer verlo el cliente que recién se conecta
 		personal: [
 			{
 				type: "CLIENT_STATE",
-				payload: [],
+				payload: service.getAllClients(),
 			},
 		],
 		broadcast: [],
@@ -31,31 +36,125 @@ export const handleGetClients = (): HandleResult => {
 export const handleClienRegister = (
 	clientId: string,
 	payload: ClientRegisterPayload,
+	service: ClientsService,
 ): HandleResult => {
+	const newClient = service.registerClient(payload);
+
+	if ("error" in newClient) {
+		return { personal: [createErrorResponse(newClient.error)], broadcast: [] };
+	}
+
 	return {
-		personal: [],
+		personal: [
+			/**
+			 * en el personal como tengo 2 eventos, el welcome y el client_state, este último
+			 * tb está añadiendo el pripio estado de ese cliente, del conectado.
+			 *
+			 * Puede ser que sea útil saber dónde está el mismo pero puede ser redundante, ya que
+			 * lo único que te pordría interesar es el estado de todos los clientes y no el tuyo
+			 * así que se excluye con un .filter y devuele los que sean !== de su propio id
+			 */
+			{ type: "WELCOME", payload: newClient },
+			{
+				type: "CLIENT_STATE",
+				payload: service
+					.getAllClients()
+					.filter((client) => client.clientId !== clientId),
+			},
+		],
 		broadcast: [
 			{
 				type: "CLIENT_JOINED",
+				payload: newClient,
+			},
+		],
+	};
+};
+
+export const handleClientMoved = (
+	clientId: string,
+	payload: ClientMovePayload,
+	service: ClientsService,
+): HandleResult => {
+	const clientMoved = service.movedClient(clientId, payload);
+
+	// como puede haber un error en el move lo recibe el cliente que se mueve no los demás
+	if ("error" in clientMoved) {
+		return {
+			personal: [createErrorResponse(clientMoved.error)],
+			broadcast: [],
+		};
+	}
+
+	return {
+		// tendría sentido mandar cuando uno mismo se ha movido? NO
+		personal: [],
+		broadcast: [
+			{
+				type: "CLIENT_MOVING",
+				/*
+				payload: clientMoved,
+				pasar por completo el objeto al payload tiene varios problemas:
+					- no coincide con la firma -> payload solo espera clientId, coords y updatedAt no el color ni name
+					aunque no da problemas porque TS solo verifica propiedades de mas en obj literales. Las que no
+					concuerdan las ignora
+					- al ser una app donde el move es frecuente, es un evento que se va a enviar muy de seguido lo que
+					implica que van a haber mucha transición mensajes. Clualquier byte que te ahorres, mejor.
+				*/
 				payload: {
-					color: payload.color,
 					clientId: clientId,
-					coords: payload.coords,
-					name: payload.name,
-					updatedAt: 999,
+					coords: clientMoved.coords,
+					updatedAt: clientMoved.updatedAt,
 				},
 			},
 		],
 	};
 };
-export const handleClientmoved = (
+
+export const handleClientLeft = (
 	clientId: string,
-	payload: unknown,
+	payload: ClientLeftPayload,
+	service: ClientsService,
 ): HandleResult => {
+	const isClientLeft = service.leftClient(clientId);
+	// no puedo retornar el leftClient porque es un boolean por lo que puedo retornar el propio objeto
+	// con únicamente el id y el nombre y ay. el nombre porque es más útil para otros usuarios y no un id
+
+	if (isClientLeft) {
+		return {
+			personal: [],
+			broadcast: [
+				{
+					type: "CLIENT_LEFT",
+					payload: {
+						clientId: clientId,
+					},
+				},
+			],
+		};
+	}
 	return {
 		personal: [],
 		broadcast: [],
 	};
+
+	// return {
+	//  le interesa un anuncio de quien se fue a ambos porque el propio usuario puede no saber que se
+	//  a ido pero perdió conexión y a todos les podría llegar a interesar quién se ha ido
+	//! esto no pasa porque el cliente se fue y no va a ver nunca el mensaje
+	// 	personal: [
+	// 		{
+	// 			type: "CLIENT_LEFT",
+	// 			payload: payload,
+	// 		},
+	// 	],
+	// 	broadcast: [
+	// 		{
+	// 			type: "CLIENT_LEFT",
+	// 			payload: payload,
+	// 		},
+	// 	],
+	// };
 };
 
 //! General Handler o controlador general
@@ -63,6 +162,7 @@ export const handleClientmoved = (
 export const handleMessage = (
 	clientId: string,
 	rawMessage: string,
+	service: ClientsService,
 ): HandleResult => {
 	try {
 		const jsonData: unknown = JSON.parse(rawMessage);
@@ -84,13 +184,16 @@ export const handleMessage = (
 
 		switch (type) {
 			case "GET_CLIENTS":
-				return handleGetClients();
+				return handleGetClients(service);
 
 			case "CLIENT_REGISTER":
-				return handleClienRegister(clientId, payload);
+				return handleClienRegister(clientId, payload, service);
 
 			case "CLIENT_MOVING":
-				return handleClientmoved(clientId, payload);
+				return handleClientMoved(clientId, payload, service);
+
+			case "CLIENT_LEFT":
+				return handleClientLeft(clientId, payload, service);
 
 			default: // dejamos el default por si modificas zod y añades algo
 				return {
