@@ -50,7 +50,7 @@ export class ClientsService {
 		return newClient;
 	}
 
-	public clientMoved(
+	public movedClient(
 		clientId: string,
 		input: ClientMovePayload,
 	): { error: string } | ClientMarker {
@@ -63,10 +63,14 @@ export class ClientsService {
 		}
 
 		const updatedClient = this.clientStore.updateCoords(clientId, input.coords);
+		if (!updatedClient) {
+			return { error: "Could not move client. Client not found" };
+		}
+
 		return updatedClient;
 	}
 
-	public removedClient(clientId: string) {
+	public leftClient(clientId: string) {
 		return this.clientStore.remove(clientId);
 	}
 }
