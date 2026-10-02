@@ -1,3 +1,5 @@
+// esto es un ejemplo
+
 interface MyStoreState {
 	items: unknown[];
 }
