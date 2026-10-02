@@ -62,7 +62,7 @@ export class ClientsStore {
 	*/
 
 	// la idea aqui es: leer antes de borrar y devolver lo que había.
-	remove(clientId: string): ClientMarker | undefined {
+	left(clientId: string): ClientMarker | undefined {
 		const leftClient = this.state.client.get(clientId); // obtengo al cliente
 		if (!leftClient) return undefined; // si no hay, no sabe qué estás pidiendo
 
