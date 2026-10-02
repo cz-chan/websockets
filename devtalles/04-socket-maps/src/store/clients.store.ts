@@ -35,9 +35,12 @@ export class ClientsStore {
 		return client;
 	}
 
-	updateCoords(clientId: string, coords: Latlbg): ClientMarker | undefined {
+	updateCoords(
+		clientId: string,
+		coords: Latlbg,
+	): ClientMarker | { error: string } {
 		const isExisting = this.getById(clientId);
-		if (!isExisting) return undefined;
+		if (!isExisting) return { error: "client do not exist" };
 
 		const updateClient = {
 			...isExisting,
