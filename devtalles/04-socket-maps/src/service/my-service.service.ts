@@ -1,6 +1,8 @@
 import { MyStore } from "../store/my-store.store";
 import { generateUuid } from "../utils/generate-uuid";
 
+// esto es un ejemoplo
+
 class MyService {
 	private readonly myStore: MyStore;
 
