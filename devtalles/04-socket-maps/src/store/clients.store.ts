@@ -42,7 +42,7 @@ export class ClientsStore {
 		const isExisting = this.getById(clientId);
 		if (!isExisting) return { error: "client do not exist" };
 
-		const updateClient = {
+		const updateClient: ClientMarker = {
 			...isExisting,
 			coords,
 			updatedAt: Date.now(),
