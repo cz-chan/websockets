@@ -1,5 +1,7 @@
-import { useSocketMap } from "../hooks/useSocketMap";
 import "./map-page.css";
+
+import { ConnectForm } from "../context/components/form/ConnectForm.tsx";
+import { useSocketMap } from "../hooks/useSocketMap.tsx";
 
 export const MapPage = () => {
 	/*
@@ -27,9 +29,26 @@ export const MapPage = () => {
 	idea para los sockets: cuando llegue un evento, tocar el mapa directamente vía
 	ref (ej. marker.setLngLat) en vez de hacer setState, así react no re-renderiza.
 	*/
-	const { mapContainer } = useSocketMap();
+	const { mapContainer, map } = useSocketMap();
+
+	const handleSubmit = (name: string, color: string) => {
+		// esto viene de mapbpx y da las coorde. centrales del mapa
+		const currentCenter = map.current?.getCenter();
+
+		if (!currentCenter) return;
+
+		console.log({
+			name,
+			color,
+			coords: {
+				lat: currentCenter.lat,
+				lng: currentCenter.lng,
+			},
+		});
+	};
 	return (
 		<>
+			<ConnectForm onSubmit={handleSubmit} />
 			<div
 				className="map-container"
 				ref={mapContainer} // asociamos la referencia al mapContainer
