@@ -3,14 +3,17 @@ import * as mapboxgl from "mapbox-gl/esm";
 
 import Cookies from "js-cookie";
 
-import { use, useEffect, useRef } from "react";
+import { use, useCallback, useEffect, useRef } from "react";
 import { SERVER_CONFIG } from "../config/envs.config";
 
-import { WebsocketContext } from "../context/websocket/WebsocketContet";
+import {
+	WebsocketContext,
+	type SocketResponse,
+} from "../context/websocket/WebsocketContet";
 
 export const useSocketMap = () => {
 	// necesitas una forma de llegar al socket del server (de llegar al contexto)
-	const { status, connectToServer } = use(WebsocketContext);
+	const { status, connectToServer, subscribeToMessage } = use(WebsocketContext);
 
 	/*
 	usamos useRef y no useState porque queremos devolver la misma "caja"
@@ -59,6 +62,26 @@ export const useSocketMap = () => {
 			attributionControl: false,
 		});
 	}, []);
+
+	// vamos a querer escuchar los sockets desde este custom hook para poder suscribirnos solo
+	// a aquellos mensajes que queramos de manera específica y no a todos por defecto pero
+	// tb se podría hacer en el ws context
+	const handleResponse = useCallback((response: SocketResponse) => {
+		// para mí, una response es lo qeu viene del servidor y una request es lo qeu envia el cliente
+		const { payload, type } = response;
+		console.log({ payload, type });
+
+		switch (type) {
+			case "WELCOME": {
+				console.log("WELCOME MESSAGE");
+				break;
+			}
+		}
+	}, []);
+
+	useEffect(() => {
+		return subscribeToMessage(handleResponse);
+	}, [subscribeToMessage]);
 
 	return {
 		map,
