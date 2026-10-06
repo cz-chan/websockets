@@ -2,11 +2,14 @@ import {
 	createContext,
 	useCallback,
 	useEffect,
+	useRef,
 	useState,
 	type ReactNode,
 } from "react";
 
 import type { Client, LatLng } from "../../types";
+
+import Cookies from "js-cookie";
 
 type ConnectionStatus =
 	| "offline"
@@ -67,17 +70,30 @@ export type SocketResponse =
 			payload: { clienytId: string };
 	  };
 
+// este listener es la clave para mandar mensajes con una suscripción sin tener que estar con rerender
+export type SocketMessageListener = (message: SocketResponse) => void;
+
 interface WebSocketContextState {
 	status: ConnectionStatus;
 	// el lastMessage si recibe muchos mssgs va a estar siempre intentando actualizarse
 	// y puede que nunca sea el last message sino que siempre esté intentando llegar a
 	// él creando una coal "infinita" pero si hay pocas comunicaciones, es suficiente
 	// lastMessage: SocketResponse | null;
+
+	// la solución a escuchar esa ingente cantidad de mensajes si usar useStates y re-renders ⬇️
+	socketId: string | null;
+	// métodos
+	connectToServer: (name: string, color: string, latLng: LatLng) => void;
+	disconnect: () => void;
 	send: (message: SocketMessage) => void;
+	subscribeToMessage: (listener: SocketMessageListener) => () => void;
 }
 
 // contexto para react que es del tipo que necesitas
 export const WebsocketContext = createContext({} as WebSocketContextState);
+
+// uso set porque no permite duplicados y está fuera porque quieres eficiencia y queno se rerenderice
+const messageListenersRef = new Set<SocketMessageListener>();
 
 interface Props {
 	children: ReactNode;
@@ -87,7 +103,19 @@ interface Props {
 export const WebsocketProvider = ({ children, url }: Props) => {
 	// creamos los distintos estados que pueden haber
 	const [status, setStatus] = useState<ConnectionStatus>("offline");
+
+	const [socketId, setSocketId] = useState<string | null>(null);
+
+	/*
+	para un socket es más eficiente usar un useRef en vez un useState porque no quieres hacer nada
+	si el socket cambia ya que no pinta nada en pantalla, es solo una herramienta (un obj)
 	const [socket, setSocket] = useState<WebSocket | null>(null);
+	
+	!regla práctica:
+	si cambiar algo implica que se debe cambiar en pantalla, se usa useState, sino useRef
+	*/
+	const socket = useRef<WebSocket | null>(null);
+
 	// const [lastMessage, setLastMessage] = useState<SocketResponse | null>(null);
 
 	// creamos la conexión con el socket con los distintos mensajes que puede tener
@@ -99,12 +127,14 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 
 		// uso listener pero tb podria ser el ws.onopen... onclose, onmessage
 		ws.addEventListener("open", () => {
-			setSocket(ws);
+			// setSocket(ws);
+
 			setStatus("connected");
 		});
 
 		ws.addEventListener("close", () => {
-			setSocket(null); // cerramos la conexión
+			// setSocket(null); // cerramos la conexión
+			socket.current = null;
 			setStatus("disconnected");
 		});
 
@@ -120,6 +150,32 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 
 		return ws; // sin este return el ws del siguente useeffect es void
 	}, [url]);
+
+	const disconnect = () => {
+		socket.current?.close(); // esto es lo que realmente cierra el socket
+		socket.current = null; // esto solo no cerra el socket, solo purga la referencia
+
+		setStatus("offline"); // offline porque MANUALMENTE te desconectaste
+	};
+	const connectToServer = (name: string, color: string, latLng: LatLng) => {
+		// aquí necesitop leer cookies porque es donde va a leer las properties que se le pasan
+		// así lo pusumos en el server
+		Cookies.set("name", name);
+		Cookies.set("color", color);
+		Cookies.set("coords", JSON.stringify(latLng));
+		connect();
+		console.log({ name, latLng, color });
+	};
+
+	// para suscribirse a lso mensjaes
+	const subscribeToMessages = (listerner: SocketMessageListener) => {
+		messageListenersRef.add(listerner);
+
+		// función de limpieza para no acumular
+		return () => {
+			messageListenersRef.delete(listerner);
+		};
+	};
 
 	// los useEffect los usas para pasar las variables de las que depende por referencia para no
 	// hacer un rereder de los componentes que no hacen falta
@@ -175,7 +231,7 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 			throw new Error("Socket not connected (status)");
 
 		const jsonMessage = JSON.stringify(message);
-		socket.send(jsonMessage);
+		socket.current?.send(jsonMessage);
 	};
 
 	return (
@@ -183,6 +239,10 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 			value={{
 				status: status,
 				send: send,
+				connectToServer: connectToServer,
+				disconnect: disconnect,
+				socketId: socketId,
+				subscribeToMessage: subscribeToMessages,
 				// lastMessage: lastMessage,
 			}}
 		>
