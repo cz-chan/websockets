@@ -3,17 +3,19 @@ import * as mapboxgl from "mapbox-gl/esm";
 
 import Cookies from "js-cookie";
 
-import { use, useCallback, useEffect, useRef } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { SERVER_CONFIG } from "../config/envs.config";
 
 import {
 	WebsocketContext,
 	type SocketResponse,
 } from "../context/websocket/WebsocketContet";
+import type { Client } from "../types";
 
 export const useSocketMap = () => {
 	// necesitas una forma de llegar al socket del server (de llegar al contexto)
-	const { status, connectToServer, subscribeToMessage } = use(WebsocketContext);
+	const { status, connectToServer, subscribeToMessage, disconnect } =
+		use(WebsocketContext);
 
 	/*
 	usamos useRef y no useState porque queremos devolver la misma "caja"
@@ -26,6 +28,8 @@ export const useSocketMap = () => {
 	const mapContainer = useRef<HTMLDivElement>(null);
 
 	const map = useRef<mapboxgl.Map>(null);
+
+	const [me, setMe] = useState<Client | null>(null);
 
 	// aquí se va a hacer la reconexión con el socket cuando se pierda
 	useEffect(() => {
@@ -53,7 +57,8 @@ export const useSocketMap = () => {
 		if (map.current) return;
 
 		map.current = new mapboxgl.Map({
-			accessToken: SERVER_CONFIG.mapbox, // associates the map with your Mapbox account and its permissions
+			// associates the map with your Mapbox account and its permissions
+			accessToken: SERVER_CONFIG.mapbox,
 			container: mapContainer.current, // container ID
 			// starting position [lng, lat]. Note that lat must be set between -90 and 90
 			// en maps va al reves: [lat, lng]
@@ -73,18 +78,27 @@ export const useSocketMap = () => {
 
 		switch (type) {
 			case "WELCOME": {
-				console.log("WELCOME MESSAGE");
+				// console.log("WELCOME MESSAGE");
+				setMe(payload);
 				break;
 			}
 		}
 	}, []);
+
+	// si se desconecta manual, ponermos el setMe como null porque ya no existe
+	useEffect(() => {
+		if (status === "offline") setMe(null);
+	}, [status]);
 
 	useEffect(() => {
 		return subscribeToMessage(handleResponse);
 	}, [subscribeToMessage]);
 
 	return {
+		me,
 		map,
+		status,
+		disconnect,
 		mapContainer,
 		connectToServer,
 	};

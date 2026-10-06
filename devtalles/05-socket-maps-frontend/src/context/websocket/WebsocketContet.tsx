@@ -198,6 +198,14 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 		// si se desconecta intencionadamente el shouldReconnect no debería estar en true
 		shouldReconnect.current = false;
 
+		// cuando lo desconecto de manera manual, tengo que borrar tb las cookies para que no se mantenga
+		// abierto ya que de ellas depende que esté o no online
+		Cookies.remove("name");
+		Cookies.remove("color");
+		Cookies.remove("coords");
+
+		setSocketId(null);
+
 		setStatus("offline"); // offline porque MANUALMENTE te desconectaste
 	};
 
@@ -212,6 +220,7 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 			Cookies.set("name", name);
 			Cookies.set("color", color);
 			Cookies.set("coords", JSON.stringify(latLng));
+			setStatus("connecting");
 			connect();
 			// console.log({ name, latLng, color });)
 		},
@@ -256,6 +265,7 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 
 	// Función básica de re-conexión
 	useEffect(() => {
+		// use effect para la reconexión
 		// evaluación del should para saber si está en true o false ya que si está en false,
 		// no queremos hacer los reintentos de conexión porque se ha desconectado conscientemente
 		if (!shouldReconnect.current) return;

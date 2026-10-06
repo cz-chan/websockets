@@ -13,6 +13,15 @@
 	padding: 10px;
 	border-radius: 5px;
 	color: white;
+	font-weight: bold;
+
+	display: flex;
+	flex-direction: column;
+	justify-content: start;
+
+	p {
+		color: white;
+	}
 }
 
 h3 {
@@ -28,12 +37,22 @@ h3 {
 		1px 1px 0 #fff;
 }
 
+.disconnect-btn {
+	font-size: 12px;
+	width: fit-content;
+	margin-top: 8px;
+}
+
+.status-connecting {
+	color: yellow;
+}
+
 p {
 	margin: 0;
 	font-size: 14px;
 	font-weight: 400;
 	letter-spacing: 0.2px;
-	color: black;
+	/* color: black; */
 }
 
 .mapboxgl-popup-close-button {

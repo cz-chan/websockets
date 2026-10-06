@@ -29,7 +29,8 @@ export const MapPage = () => {
 	idea para los sockets: cuando llegue un evento, tocar el mapa directamente vía
 	ref (ej. marker.setLngLat) en vez de hacer setState, así react no re-renderiza.
 	*/
-	const { mapContainer, map, connectToServer } = useSocketMap();
+	const { mapContainer, map, connectToServer, me, disconnect, status } =
+		useSocketMap();
 
 	const handleSubmit = (name: string, color: string) => {
 		// esto viene de mapbpx y da las coorde. centrales del mapa
@@ -42,9 +43,35 @@ export const MapPage = () => {
 			lng: currentCenter.lng,
 		});
 	};
+
 	return (
 		<>
-			<ConnectForm onSubmit={handleSubmit} />
+			{me ? (
+				<section className="user-info">
+					{status !== "connected" && (
+						<span className="status-connecting">connecting...</span>
+					)}
+					<span style={{ color: me.color }}>{me.name}</span>
+					<span>Color: {me.color}</span>
+					<p>
+						Current location: {me.coords.lat.toFixed(2)},{" "}
+						{me.coords.lng.toFixed(2)}{" "}
+					</p>
+					<p>
+						Last update:{" "}
+						{me.updatedAt ? new Date(me.updatedAt).toLocaleString() : ""}
+					</p>
+					<button
+						onClick={disconnect}
+						className="disconnect-btn"
+					>
+						disconnect
+					</button>
+				</section>
+			) : (
+				<ConnectForm onSubmit={handleSubmit} />
+			)}
+
 			<div
 				className="map-container"
 				ref={mapContainer} // asociamos la referencia al mapContainer
