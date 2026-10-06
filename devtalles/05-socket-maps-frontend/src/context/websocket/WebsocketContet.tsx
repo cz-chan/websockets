@@ -94,6 +94,8 @@ export const WebsocketContext = createContext({} as WebSocketContextState);
 
 // uso set porque no permite duplicados y está fuera porque quieres eficiencia y queno se rerenderice
 const messageListenersRef = new Set<SocketMessageListener>();
+// esto es lo que viene del Socket (server), mensajes que dicen qué ha hecho el cliente
+console.log({ messageListenersRef });
 
 interface Props {
 	children: ReactNode;
@@ -139,9 +141,19 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 		});
 
 		ws.addEventListener("message", (event) => {
-			const message = JSON.parse(event.data);
-			// setLastMessage(message);
-			// console.log({ message });
+			try {
+				const message = JSON.parse(event.data);
+				// setLastMessage(message);
+				// console.log({ message });
+				if (message.type === "WELCOME") {
+					setSocketId(message.payload.clientId);
+				}
+
+				// emitir el mensaje a los mensajes conectados
+				messageListenersRef.forEach((listener) => listener(message)); // esto evita usar rxjs
+			} catch (error) {
+				console.error("invalid socket message", error);
+			}
 		});
 
 		ws.addEventListener("error", (error) => {

@@ -1,9 +1,15 @@
 import "mapbox-gl/dist/mapbox-gl.css";
 import * as mapboxgl from "mapbox-gl/esm";
-import { useEffect, useRef } from "react";
+
+import { use, useEffect, useRef } from "react";
 import { SERVER_CONFIG } from "../config/envs.config";
 
+import { WebsocketContext } from "../context/websocket/WebsocketContet";
+
 export const useSocketMap = () => {
+	// necesitas una forma de llegar al socket del server (de llegar al contexto)
+	const { status, connectToServer } = use(WebsocketContext);
+
 	/*
 	usamos useRef y no useState porque queremos devolver la misma "caja"
 	sin que se actualice cada render. es útil para datos que no se "pintan" en UI
@@ -36,5 +42,6 @@ export const useSocketMap = () => {
 	return {
 		map,
 		mapContainer,
+		connectToServer,
 	};
 };

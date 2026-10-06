@@ -29,7 +29,7 @@ export const MapPage = () => {
 	idea para los sockets: cuando llegue un evento, tocar el mapa directamente vía
 	ref (ej. marker.setLngLat) en vez de hacer setState, así react no re-renderiza.
 	*/
-	const { mapContainer, map } = useSocketMap();
+	const { mapContainer, map, connectToServer } = useSocketMap();
 
 	const handleSubmit = (name: string, color: string) => {
 		// esto viene de mapbpx y da las coorde. centrales del mapa
@@ -37,13 +37,9 @@ export const MapPage = () => {
 
 		if (!currentCenter) return;
 
-		console.log({
-			name,
-			color,
-			coords: {
-				lat: currentCenter.lat,
-				lng: currentCenter.lng,
-			},
+		connectToServer(name, color, {
+			lat: currentCenter.lat,
+			lng: currentCenter.lng,
 		});
 	};
 	return (
