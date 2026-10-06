@@ -95,7 +95,7 @@ export const WebsocketContext = createContext({} as WebSocketContextState);
 // uso set porque no permite duplicados y está fuera porque quieres eficiencia y queno se rerenderice
 const messageListenersRef = new Set<SocketMessageListener>();
 // esto es lo que viene del Socket (server), mensajes que dicen qué ha hecho el cliente
-console.log({ messageListenersRef });
+// console.log({ messageListenersRef });
 
 interface Props {
 	children: ReactNode;
@@ -107,6 +107,13 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 	const [status, setStatus] = useState<ConnectionStatus>("offline");
 
 	const [socketId, setSocketId] = useState<string | null>(null);
+
+	// necesitamos crear un ref para cuando debería, o no, intentar reconectarse de manera automática
+	const shouldReconnect = useRef(true); // por defecto true para mejorar experiencia
+
+	useEffect(() => {
+		console.log({ status });
+	}, [status]);
 
 	/*
 	para un socket es más eficiente usar un useRef en vez un useState porque no quieres hacer nada
@@ -125,7 +132,21 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 		// usamos useCallback para que la referencia a la función no cambie si no cambia la url.
 		// solo se ejecuta al montar el componente o al cambiar la url(o parámetro que elijas)
 
+		// tengo que poner esto: socket.current?.close(); porque si existe un socket,
+		// (p. ej. un intento de reconexión todavía en CONNECTING), existiría
+		// un socket por lo que sí existiría el método .close() y lo cierro antes de intentar
+		// con un nuevo reintento de conexión.  pero si no existe, esto no haría nada
+		if (socket.current) socket.current.close();
+
 		const ws = new WebSocket(url);
+
+		// si no asignamos el .current del socket al ws que creas, current se mantiene en null porque nunca
+		// se le ha cambiado el estado
+		socket.current = ws;
+
+		// en este useCallback, tu quieres mantener la conexión activa por lo que el should debe ser true
+		// porque en el caso de perderla, no ha sido el usuario el que le ha dado a disconnect
+		shouldReconnect.current = true;
 
 		// uso listener pero tb podria ser el ws.onopen... onclose, onmessage
 		ws.addEventListener("open", () => {
@@ -135,22 +156,28 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 		});
 
 		ws.addEventListener("close", () => {
-			// setSocket(null); // cerramos la conexión
-			socket.current = null;
-			setStatus("disconnected");
+			// setSocket(null); // no usamos el useState para el socket
+			// console.log("close event call");
+
+			// cerramos la conexión
+			if (socket.current === ws) {
+				socket.current = null;
+				setStatus("disconnected");
+			}
 		});
 
 		ws.addEventListener("message", (event) => {
 			try {
 				const message = JSON.parse(event.data);
 				// setLastMessage(message);
-				// console.log({ message });
+				console.log({ message });
 				if (message.type === "WELCOME") {
 					setSocketId(message.payload.clientId);
 				}
 
 				// emitir el mensaje a los mensajes conectados
 				messageListenersRef.forEach((listener) => listener(message)); // esto evita usar rxjs
+				// console.log({ messageListenersRef });
 			} catch (error) {
 				console.error("invalid socket message", error);
 			}
@@ -163,21 +190,33 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 		return ws; // sin este return el ws del siguente useeffect es void
 	}, [url]);
 
+	// esta funcion es para cuando un usuario se desconecta INTENCIONADAMENTE
 	const disconnect = () => {
 		socket.current?.close(); // esto es lo que realmente cierra el socket
 		socket.current = null; // esto solo no cerra el socket, solo purga la referencia
 
+		// si se desconecta intencionadamente el shouldReconnect no debería estar en true
+		shouldReconnect.current = false;
+
 		setStatus("offline"); // offline porque MANUALMENTE te desconectaste
 	};
-	const connectToServer = (name: string, color: string, latLng: LatLng) => {
-		// aquí necesitop leer cookies porque es donde va a leer las properties que se le pasan
-		// así lo pusumos en el server
-		Cookies.set("name", name);
-		Cookies.set("color", color);
-		Cookies.set("coords", JSON.stringify(latLng));
-		connect();
-		console.log({ name, latLng, color });
-	};
+
+	// debería usar el useCallback cuando NO estoy en el compiler de React porque ya
+	// guarda por defecto funciones (como si hubiera puesto el callback o useMemo)
+	// uso useCallback porque memoriza una función hasta que cambie las referencias qeu le pongo
+	// uso useCallback y no useMemo porque quiero una función y no un valor
+	const connectToServer = useCallback(
+		(name: string, color: string, latLng: LatLng) => {
+			// aquí necesitop leer cookies porque es donde va a leer las properties que se le pasan
+			// así lo pusumos en el server
+			Cookies.set("name", name);
+			Cookies.set("color", color);
+			Cookies.set("coords", JSON.stringify(latLng));
+			connect();
+			// console.log({ name, latLng, color });)
+		},
+		[connect],
+	);
 
 	// para suscribirse a lso mensjaes
 	const subscribeToMessages = (listerner: SocketMessageListener) => {
@@ -217,6 +256,10 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 
 	// Función básica de re-conexión
 	useEffect(() => {
+		// evaluación del should para saber si está en true o false ya que si está en false,
+		// no queremos hacer los reintentos de conexión porque se ha desconectado conscientemente
+		if (!shouldReconnect.current) return;
+
 		let interval: ReturnType<typeof setInterval>;
 		if (status === "disconnected") {
 			// para reconectar quieres que intente la conexión cada x tiempo random y autoincremental

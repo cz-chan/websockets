@@ -1,6 +1,8 @@
 import "mapbox-gl/dist/mapbox-gl.css";
 import * as mapboxgl from "mapbox-gl/esm";
 
+import Cookies from "js-cookie";
+
 import { use, useEffect, useRef } from "react";
 import { SERVER_CONFIG } from "../config/envs.config";
 
@@ -22,6 +24,24 @@ export const useSocketMap = () => {
 
 	const map = useRef<mapboxgl.Map>(null);
 
+	// aquí se va a hacer la reconexión con el socket cuando se pierda
+	useEffect(() => {
+		// si no tenemos las cookies, no llamamos nada porque no existe el usuario
+		// esto es vulnerable porque se puede borrar pero...
+		const name = Cookies.get("name");
+		const color = Cookies.get("color");
+		const coordsString = Cookies.get("coords");
+
+		if (!name || !color || !coordsString) return;
+
+		// si el status tb es distinto de algç
+		if (status !== "offline") return;
+
+		// si tenemos lo necesario se crea la conexión con el server
+		const coords = JSON.parse(coordsString); // <- necesitas verificar si las coords son el obj qu es
+		connectToServer(name, color, coords);
+	}, [connectToServer, status]);
+
 	useEffect(() => {
 		// el map.current y mapContainer.current cosa del useRef que está
 		// haciendo referencia a esos componente.
@@ -39,6 +59,7 @@ export const useSocketMap = () => {
 			attributionControl: false,
 		});
 	}, []);
+
 	return {
 		map,
 		mapContainer,
