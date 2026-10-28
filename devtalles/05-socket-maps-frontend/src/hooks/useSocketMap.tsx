@@ -12,6 +12,17 @@ import {
 } from "../context/websocket/WebsocketContet";
 import type { Client } from "../types";
 
+/*
+	necesitamos una estructura de datos que permita guardar la información del usuario
+	para crear los distintos marcadores (solo podrá mover el marcador el usuario que 
+	sea dueño de ese marcado y solo en las instancias de cada uno de los usuarios se 
+	podrá mover ese marcador)
+
+	la info que nos hace falta es:
+		- clientId: uuid -> apunta a un Marker (viene de mapbox)
+*/
+const clientMarkers = new Map<string, mapboxgl.Marker>();
+
 export const useSocketMap = () => {
 	// necesitas una forma de llegar al socket del server (de llegar al contexto)
 	const { status, connectToServer, subscribeToMessage, disconnect } =
@@ -78,6 +89,35 @@ export const useSocketMap = () => {
 	}, []);
 
 	/*
+		función para crear los distintos markers que cada persona va a tener el suto propio
+		y los demás podráb ver los de los demás pero solo se puede mover el de uno
+	*/
+	const createMarker = (client: Client, draggable: boolean = false) => {
+		// si no hay mapa, no hay nada que hacer
+		if (!map.current) return;
+
+		// los markers solo se crean por nuevo usuario. si y aexiste no se teine que hacer nada mas
+		if (clientMarkers.has(client.clientId)) return;
+
+		const marker = new mapboxgl.Marker({
+			color: client.color || "#333",
+		})
+			.setLngLat([client.coords.lng, client.coords.lat])
+			.setPopup(new mapboxgl.Popup().setHTML(`<span>${client.name}</span>`))
+			.addTo(map.current)
+			.setDraggable(draggable)
+			// el on puede recibir drag (contantemente al moverse), dragend (última vez), dragstart (al inicio)
+			.on("drag", (event) => {
+				Cookies.set("coords", JSON.stringify(event.target.getLngLat()));
+			});
+
+		// añadimos el marker al map para guardarlo
+		clientMarkers.set(client.clientId, marker);
+
+		return marker;
+	};
+
+	/*
 		vamos a querer escuchar los sockets desde este custom hook para poder suscribirnos SOLO
 		a aquellos mensajes que queramos de manera específica y no a todos por defecto pero
 		tb se podría hacer en el wscontext y des esta manera te suscribirías a todos
@@ -93,7 +133,10 @@ export const useSocketMap = () => {
 		switch (type) {
 			case "WELCOME": {
 				// console.log("WELCOME MESSAGE");
+				// este mensaje solo se manda al usuario mismo
 				setMe(payload);
+				// cuando es welcome se llama al marker para que se cree
+				createMarker(payload, true);
 				break;
 			}
 		}
