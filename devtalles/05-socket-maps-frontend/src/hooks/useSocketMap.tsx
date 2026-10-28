@@ -25,7 +25,7 @@ const clientMarkers = new Map<string, mapboxgl.Marker>();
 
 export const useSocketMap = () => {
 	// necesitas una forma de llegar al socket del server (de llegar al contexto)
-	const { status, connectToServer, subscribeToMessage, disconnect } =
+	const { status, connectToServer, subscribeToMessage, disconnect, send } =
 		use(WebsocketContext);
 
 	/*
@@ -109,6 +109,13 @@ export const useSocketMap = () => {
 			// el on puede recibir drag (contantemente al moverse), dragend (última vez), dragstart (al inicio)
 			.on("drag", (event) => {
 				Cookies.set("coords", JSON.stringify(event.target.getLngLat()));
+				send({
+					type: "CLIENT_MOVING",
+					payload: {
+						clientId: client.clientId,
+						coords: event.target.getLngLat(),
+					},
+				});
 			});
 
 		// añadimos el marker al map para guardarlo
