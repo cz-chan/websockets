@@ -72,7 +72,7 @@ export type OutGoingWsMessage =
 			payload: { clientId: string };
 	  }
 	| {
-			type: "CLIENT_STATE";
+			type: "CLIENTS_STATE";
 			payload: ClientMarker[];
 	  }
 	// ⬆️ para los clientes que llegan, solo a ellos: send()

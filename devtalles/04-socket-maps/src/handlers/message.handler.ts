@@ -25,7 +25,7 @@ export const handleGetClients = (service: ClientsService): HandleResult => {
 		// un getAll suele ser un mensaje personal porque suele querer verlo el cliente que recién se conecta
 		personal: [
 			{
-				type: "CLIENT_STATE",
+				type: "CLIENTS_STATE",
 				payload: service.getAllClients(),
 			},
 		],
@@ -55,7 +55,7 @@ export const handleClienRegister = (
 			 */
 			{ type: "WELCOME", payload: newClient },
 			{
-				type: "CLIENT_STATE",
+				type: "CLIENTS_STATE",
 				payload: service
 					.getAllClients()
 					.filter((client) => client.clientId !== clientId),
