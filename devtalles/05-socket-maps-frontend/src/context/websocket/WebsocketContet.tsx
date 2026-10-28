@@ -221,6 +221,8 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 		// wsserver necesitas OBLIGATORIAMENTE (así es como hemos ehcho que funcione) las cookies de
 		// color, name y coords
 		(name: string, color: string, latLng: LatLng) => {
+			if (status === "connecting" || status === "connected") return;
+
 			// aquí necesitop leer cookies porque es donde va a leer las properties que se le pasan
 			// así lo pusumos en el server
 			Cookies.set("name", name);
@@ -297,9 +299,11 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 	}, [status, connect]);
 
 	const send = (message: SocketMessage) => {
-		if (!socket) throw new Error("Socket not connected");
-		if (status !== "connected")
-			throw new Error("Socket not connected (status)");
+		if (!socket.current) throw new Error("Socket not connected");
+
+		// esto ya no es neceario
+		// if (status !== "connected")
+		// 	throw new Error("Socket not connected (status)");
 
 		const jsonMessage = JSON.stringify(message);
 		socket.current?.send(jsonMessage);
