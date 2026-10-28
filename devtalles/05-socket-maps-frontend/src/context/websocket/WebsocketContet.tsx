@@ -12,7 +12,7 @@ import type { Client, LatLng } from "../../types";
 import Cookies from "js-cookie";
 
 type ConnectionStatus =
-	| "offline"
+	| "offline" // este es el primer status porque no queremos que se conecte por defecto
 	| "connecting"
 	| "connected"
 	| "disconnected"
@@ -76,26 +76,29 @@ export type SocketMessageListener = (message: SocketResponse) => void;
 interface WebSocketContextState {
 	status: ConnectionStatus;
 	// el lastMessage si recibe muchos mssgs va a estar siempre intentando actualizarse
-	// y puede que nunca sea el last message sino que siempre esté intentando llegar a
-	// él creando una coal "infinita" pero si hay pocas comunicaciones, es suficiente
+	// y puede que nunca sea el "last message" sino que siempre esté intentando llegar a
+	// él creando una cola "infinita" pero si hay pocas comunicaciones, es suficiente
 	// lastMessage: SocketResponse | null;
+	// la solución a escuchar esa ingente cantidad de mensajes sin usar useStates ni re-renders ⬇️
 
-	// la solución a escuchar esa ingente cantidad de mensajes si usar useStates y re-renders ⬇️
 	socketId: string | null;
 	// métodos
 	connectToServer: (name: string, color: string, latLng: LatLng) => void;
 	disconnect: () => void;
 	send: (message: SocketMessage) => void;
+	// ⬇️ esta es la solución a la ingente cantidad de posibles mensajes
+	// (imagina escuchar todos los movimientos a la vez de todos los usuairos)
 	subscribeToMessage: (listener: SocketMessageListener) => () => void;
 }
 
-// contexto para react que es del tipo que necesitas
-export const WebsocketContext = createContext({} as WebSocketContextState);
-
-// uso set porque no permite duplicados y está fuera porque quieres eficiencia y queno se rerenderice
+// uso set porque no permite duplicados y está fuera porque quieres eficiencia y que no se rerenderice
+// y así después quiero eliminar  las suscripciones a los mensajes
 const messageListenersRef = new Set<SocketMessageListener>();
 // esto es lo que viene del Socket (server), mensajes que dicen qué ha hecho el cliente
 // console.log({ messageListenersRef });
+
+// contexto para react que es del tipo que necesitas
+export const WebsocketContext = createContext({} as WebSocketContextState);
 
 interface Props {
 	children: ReactNode;
@@ -111,6 +114,7 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 	// necesitamos crear un ref para cuando debería, o no, intentar reconectarse de manera automática
 	const shouldReconnect = useRef(true); // por defecto true para mejorar experiencia
 
+	// status de la conexión del ws. esto no es necesario, salvo que quieras observar los estados
 	useEffect(() => {
 		console.log({ status });
 	}, [status]);
@@ -120,8 +124,7 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 	si el socket cambia ya que no pinta nada en pantalla, es solo una herramienta (un obj)
 	const [socket, setSocket] = useState<WebSocket | null>(null);
 	
-	!regla práctica:
-	si cambiar algo implica que se debe cambiar en pantalla, se usa useState, sino useRef
+	!regla:si cambiar algo implica que se debe cambiar en pantalla, se usa useState, sino useRef
 	*/
 	const socket = useRef<WebSocket | null>(null);
 
@@ -170,7 +173,7 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 			try {
 				const message = JSON.parse(event.data);
 				// setLastMessage(message);
-				console.log({ message });
+				// console.log({ message });
 				if (message.type === "WELCOME") {
 					setSocketId(message.payload.clientId);
 				}
@@ -214,6 +217,9 @@ export const WebsocketProvider = ({ children, url }: Props) => {
 	// uso useCallback porque memoriza una función hasta que cambie las referencias qeu le pongo
 	// uso useCallback y no useMemo porque quiero una función y no un valor
 	const connectToServer = useCallback(
+		// esta es la función que conecta al ws server y no el connect porqeu para conectarte a ese
+		// wsserver necesitas OBLIGATORIAMENTE (así es como hemos ehcho que funcione) las cookies de
+		// color, name y coords
 		(name: string, color: string, latLng: LatLng) => {
 			// aquí necesitop leer cookies porque es donde va a leer las properties que se le pasan
 			// así lo pusumos en el server
