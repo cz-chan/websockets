@@ -51,8 +51,10 @@ export const MapPage = () => {
 					{status !== "connected" && (
 						<span className="status-connecting">connecting...</span>
 					)}
-					<span style={{ color: me.color }}>{me.name}</span>
-					<span>Color: {me.color}</span>
+					<span>{me.name}</span>
+					<span>
+						Color: <span style={{ color: me.color }}>{me.color}</span>
+					</span>
 					<p>
 						Current location: {me.coords.lat.toFixed(2)},{" "}
 						{me.coords.lng.toFixed(2)}{" "}
