@@ -29,6 +29,8 @@ export const useSocketMap = () => {
 
 	const map = useRef<mapboxgl.Map>(null);
 
+	// este me será util para saber si estoy o no conectado (yo) y mostrar una pantalla de
+	// "login" o el componente con tus datos
 	const [me, setMe] = useState<Client | null>(null);
 
 	// aquí se va a hacer la reconexión con el socket cuando se pierda
@@ -39,20 +41,25 @@ export const useSocketMap = () => {
 		const color = Cookies.get("color");
 		const coordsString = Cookies.get("coords");
 
+		// si no hay cookies (es lo mínimo necesario) no se entra en el modo reconexión
 		if (!name || !color || !coordsString) return;
 
-		// si el status tb es distinto de algç
+		// si el status tb es distinto de off
 		if (status !== "offline") return;
 
 		// si tenemos lo necesario se crea la conexión con el server
-		const coords = JSON.parse(coordsString); // <- necesitas verificar si las coords son el obj qu es
+		const coords = JSON.parse(coordsString); // <- necesitas verificar si las coords son el obj que es
+		// porque al venir del navegador se podría haber corrompido
 		connectToServer(name, color, coords);
 	}, [connectToServer, status]);
 
 	useEffect(() => {
-		// el map.current y mapContainer.current cosa del useRef que está
-		// haciendo referencia a esos componente.
-		// este ⬇️ hace referencia al que se ha creado arriba
+		// necesitamos hacer las siguientes validaciones para que no hayan rerenders de componentes
+		// ya que el useRef permite guardar las referencias entre estos rerender por lo que si ya
+		// existen (o aún no se ha creado el mapcontainer) que no ejecute el efecto ya que no
+		// es necesario (ya existe, o aún no existe). en caso de mapContainer != false y map = false
+		// se ejecuta. porque dice que hay algo pero aún no se ha generado ese mapbox y este effect
+		// es el que da las cordenadas
 		if (!mapContainer.current) return;
 		if (map.current) return;
 
@@ -63,14 +70,21 @@ export const useSocketMap = () => {
 			// starting position [lng, lat]. Note that lat must be set between -90 and 90
 			// en maps va al reves: [lat, lng]
 			center: [-122.467895, 37.800126],
-			zoom: 9, // starting zoom
+			zoom: 14, // starting zoom
 			attributionControl: false,
 		});
+
+		// no hay dependencias proqeu se teine que renderizar cada vez que se cree un mapa
 	}, []);
 
-	// vamos a querer escuchar los sockets desde este custom hook para poder suscribirnos solo
-	// a aquellos mensajes que queramos de manera específica y no a todos por defecto pero
-	// tb se podría hacer en el ws context
+	/*
+		vamos a querer escuchar los sockets desde este custom hook para poder suscribirnos SOLO
+		a aquellos mensajes que queramos de manera específica y no a todos por defecto pero
+		tb se podría hacer en el wscontext y des esta manera te suscribirías a todos
+	
+		imagina que tuvieras un nav y solo cuando este está este activo, salgan en el las notificaciones
+		esto es lo que significa suscribirse
+	*/
 	const handleResponse = useCallback((response: SocketResponse) => {
 		// para mí, una response es lo qeu viene del servidor y una request es lo qeu envia el cliente
 		const { payload, type } = response;
