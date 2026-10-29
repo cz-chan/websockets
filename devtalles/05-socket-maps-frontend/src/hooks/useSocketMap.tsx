@@ -88,41 +88,133 @@ export const useSocketMap = () => {
 		// no hay dependencias proqeu se teine que renderizar cada vez que se cree un mapa
 	}, []);
 
+	// creo el popup que aparece para eliminar las vulnerabilidades (XSS) de usar setHTML
+	const createPopupContent = (client: Client) => {
+		const container = document.createElement("div");
+
+		const title = document.createElement("h3");
+		title.textContent = client.name; // texto, nunca HTML
+
+		const lastMove = document.createElement("p");
+		lastMove.textContent = `Last move: ${
+			client.updatedAt ? new Date(client.updatedAt).toLocaleString() : "-"
+		}`;
+
+		const coords = document.createElement("p");
+		coords.textContent = `Lat: ${client.coords.lat.toFixed(2)}, Lng: ${client.coords.lng.toFixed(2)}`;
+
+		container.append(title, lastMove, coords);
+		return container;
+	};
+
 	/*
 		función para crear los distintos markers que cada persona va a tener el suto propio
 		y los demás podráb ver los de los demás pero solo se puede mover el de uno
 	*/
-	const createMarker = (client: Client, draggable: boolean = false) => {
-		// si no hay mapa, no hay nada que hacer
-		if (!map.current) return;
+	const createMarker = useCallback(
+		(client: Client, draggable: boolean = false) => {
+			// si no hay mapa, no hay nada que hacer
+			if (!map.current) return;
 
-		// los markers solo se crean por nuevo usuario. si y aexiste no se teine que hacer nada mas
-		if (clientMarkers.has(client.clientId)) return;
+			// los markers solo se crean por nuevo usuario. si y aexiste no se teine que hacer nada mas
+			if (clientMarkers.has(client.clientId)) return;
 
-		const marker = new mapboxgl.Marker({
-			color: client.color || "#333",
-		})
-			.setLngLat([client.coords.lng, client.coords.lat])
-			.setPopup(new mapboxgl.Popup().setHTML(`<span>${client.name}</span>`))
-			.addTo(map.current)
-			.setDraggable(draggable)
-			// el on puede recibir drag (contantemente al moverse), dragend (última vez), dragstart (al inicio)
-			.on("drag", (event) => {
-				Cookies.set("coords", JSON.stringify(event.target.getLngLat()));
-				send({
-					type: "CLIENT_MOVING",
-					payload: {
-						clientId: client.clientId,
-						coords: event.target.getLngLat(),
-					},
+			const marker = new mapboxgl.Marker({
+				color: client.color || "#333",
+			})
+				.setLngLat([client.coords.lng, client.coords.lat])
+				.setPopup(
+					new mapboxgl.Popup().setDOMContent(createPopupContent(client)),
+				)
+				// esta forma crearía la vulnerabilidad XSS
+				// .setPopup(
+				// 	new mapboxgl.Popup().setHTML(`
+				// 	<h3>${client.name}</h3>
+				// 	<p><strong>Last move</strong>: ${client.updatedAt?.toLocaleString()}</p>
+				// 	<p><strong>Coords</strong>: Lat: ${client.coords.lat.toFixed(2)} , Lng: ${client.coords.lng.toFixed(2)}</p>
+				// 	`),
+				// )
+				.addTo(map.current)
+				.setDraggable(draggable)
+				// el on puede recibir drag (contantemente al moverse), dragend (última vez), dragstart (al inicio)
+				.on("drag", (event) => {
+					// este drag es lo que permite a los demás ver cuando algo se mueve por eso necesitas
+					// el drag y no un dragend
+					send({
+						type: "CLIENT_MOVING",
+						payload: {
+							clientId: client.clientId,
+							coords: event.target.getLngLat(),
+						},
+					});
+				})
+				.on("dragend", (event) => {
+					// coloco aquí dentro las cookies porqeu estas solo las usa el useEffect de reconexión
+					// por lo que no le hace falta los XXX puntos intermedios sino el último
+					Cookies.set("coords", JSON.stringify(event.target.getLngLat()));
+
+					// modificamos las coordenadas de me para poder mostrarlo en la ui. no hace falta poner
+					// me ni setMe como dependencia del callback: no leemos me y setMe es estable entre renders
+					// lo hacemos aquí dentro porque es el único punto donde sabemos que NOSOTROS nos hemos
+					// movido: el server no nos devuelve nuestro CLIENT_MOVING (ws.publish = a todos menos a mí)
+					// y en dragend (no en drag) para hacer un solo re-render al soltar y no uno por frame
+					const latLng = marker.getLngLat();
+					setMe({
+						...client,
+						coords: {
+							lat: latLng.lat,
+							lng: latLng.lng,
+						},
+						updatedAt: new Date().getTime(),
+					});
 				});
-			});
 
-		// añadimos el marker al map para guardarlo
-		clientMarkers.set(client.clientId, marker);
+			// añadimos el marker al map para guardarlo
+			clientMarkers.set(client.clientId, marker);
 
-		return marker;
+			return marker;
+		},
+		[send],
+	);
+
+	/*
+		función para mover y eliminar el marker dependiendo del lng|lat y cliemtId respec
+	*/
+	const moveMarker = (client: Client) => {
+		if (!clientMarkers.has(client.clientId)) return;
+
+		const marker = clientMarkers.get(client.clientId);
+
+		if (!marker) return;
+
+		return marker.setLngLat([client.coords.lng, client.coords.lat]);
 	};
+	const removeMarker = (clientId: string) => {
+		if (!clientMarkers.has(clientId)) return;
+
+		const marker = clientMarkers.get(clientId);
+		if (!marker) return;
+
+		clientMarkers.delete(clientId); // borro del map el usuario que se ha ido
+		marker.remove(); // elimino el marker
+	};
+
+	// para la actualización del lng lat no me haría falta esto proqeu tendría 2 fuentes de verdad
+	// desactualizadas entre ellas: este lngLatMarket y el me. por ende, solo uso me
+	// const lngLatMarker = (client: Client) => {
+	// 	if (!clientMarkers.has(client.clientId)) return;
+
+	// 	const marker = clientMarkers.get(client.clientId);
+
+	// 	if (!marker) return;
+
+	// 	const lngLat = marker.getLngLat();
+
+	// 	return {
+	// 		lng: lngLat.lng,
+	// 		lat: lngLat.lat,
+	// 	};
+	// };
 
 	/*
 		vamos a querer escuchar los sockets desde este custom hook para poder suscribirnos SOLO
@@ -132,10 +224,10 @@ export const useSocketMap = () => {
 		imagina que tuvieras un nav y solo cuando este está este activo, salgan en el las notificaciones
 		esto es lo que significa suscribirse
 	*/
-	const handleResponse = useCallback((response: SocketResponse) => {
+	const handleResponse = (response: SocketResponse) => {
 		// para mí, una response es lo qeu viene del servidor y una request es lo qeu envia el cliente
 		const { payload, type } = response;
-		console.log({ payload, type });
+		// console.log({ payload, type });
 
 		switch (type) {
 			case "WELCOME": {
@@ -146,9 +238,29 @@ export const useSocketMap = () => {
 				createMarker(payload, true);
 				break;
 			}
-		}
-	}, []);
 
+			case "CLIENT_JOINED": {
+				// solo necesitamos crear el marcador
+				createMarker(payload, false);
+				break;
+			}
+
+			case "CLIENT_MOVING": {
+				moveMarker(payload);
+				break;
+			}
+
+			case "CLIENT_LEFT": {
+				removeMarker(payload.clientId);
+				break;
+			}
+
+			case "CLIENTS_STATE": {
+				payload.forEach((client) => createMarker(client, false));
+				break;
+			}
+		}
+	};
 	// si se desconecta manual, ponermos el setMe como null porque ya no existe
 	useEffect(() => {
 		if (status === "offline") setMe(null);
