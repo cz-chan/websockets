@@ -67,7 +67,7 @@ export type SocketResponse =
 	  }
 	| {
 			type: "CLIENT_LEFT";
-			payload: { clienytId: string };
+			payload: { clientId: string };
 	  };
 
 // este listener es la clave para mandar mensajes con una suscripción sin tener que estar con rerender
