@@ -1,3 +1,16 @@
+/*
+	una store la capa que contiene el estado de la aplicación y expone 
+	las operaciones para leerlo y modificarlo. Su única responsabilidad 
+	es mantener esos datos correctos y consistentes. No conoce reglas 
+	de negocio ni a quién usa sus métodos, ni cómo llegan las peticiones.
+	Es la capa que se sustituye si cambia la forma de almacenar los datos 
+	(memoria, base de datos…).
+
+	la diferencia con el service, es que el service conoce los casos de uso,
+	sabe qué hace falta y cómo se deben usar y combinarlos muentras que la store
+	solo maneja datos
+*/
+
 import type { QueueMessageState } from "../types/queue-message-state.interface.ts";
 import type { Ticket, TicketPrefix } from "../types/ticket.interface.ts";
 import { formatTicket } from "../utils/format-ticket-id.ts";
