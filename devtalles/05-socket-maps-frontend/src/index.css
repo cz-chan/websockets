@@ -53,6 +53,13 @@ button:focus-visible {
 	outline: 4px auto -webkit-focus-ring-color;
 }
 
+.mapboxgl-popup-content {
+	p {
+		margin-top: 4px;
+		color: #1a1a1a;
+	}
+}
+
 @media (prefers-color-scheme: light) {
 	:root {
 		color: #213547;
