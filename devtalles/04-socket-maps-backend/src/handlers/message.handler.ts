@@ -1,3 +1,17 @@
+/*
+	el handler es la capa intermedia entre el protocolo (websocket) y la lógica de la app.
+
+	recibe el mensaje en crudo que le pasa el server, lo parsea y lo valida con el schema.
+	según su `type`, llama al método correspondiente del service.
+
+	con lo que devuelve el service construye los mensajes de respuesta y los separa en:
+		- personal: solo para el cliente que envió el mensaje
+		- broadcast: para todos los clientes conectados
+
+	no envía nada (eso lo hace el server), no contiene reglas de negocio (eso es del service)
+	y no toca el estado (eso es del store).
+*/
+
 import {
 	messageSchema,
 	type ClientMovePayload,
