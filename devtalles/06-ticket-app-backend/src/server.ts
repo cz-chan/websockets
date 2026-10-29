@@ -1,16 +1,20 @@
-import { SERVER_CONFIG } from "./config/server-config";
+import { SERVER_CONFIG } from "./config/server-config.ts";
 
 import indexHtml from "../public/index.html";
-import { generateUuid } from "./utils/generate-uuid";
+import { generateUuid } from "./utils/generate-uuid.ts";
 import type { WebSocketData } from "./types";
-import { handleMessage } from "./handlers/message.handler";
-import { MyStore } from "./store/client.store";
-import { MyService } from "./services/client.service";
+import { handleMessage } from "./handlers/message.handler.ts";
+
+import { TicketQueueStore } from "./store/ticket-queue.store.ts";
+import { configVariables } from "./config/variables.ts";
+import { TicketQueueService } from "./services/ticket-queue.service.ts";
 
 export const createServer = () => {
 	// creamos la store y el service -> aquí arriba solo se ejecuta una vez, cuando arranca el server
-	const store = new MyStore();
-	const service = new MyService(store);
+	const store = new TicketQueueStore({
+		maxRecentlyServed: configVariables.DEFAULT_RECENTLY_SERVE_TICKET,
+	});
+	const service = new TicketQueueService(store);
 
 	const server = Bun.serve<WebSocketData>({
 		port: SERVER_CONFIG.port,
