@@ -1,0 +1,19 @@
+{
+	"name": "bun-websocket-server",
+	"module": "index.ts",
+	"type": "module",
+	"private": true,
+	"scripts": {
+		"start": "bun src/index.ts",
+		"dev": "bun --hot src/index.ts"
+	},
+	"devDependencies": {
+		"@types/bun": "latest"
+	},
+	"peerDependencies": {
+		"typescript": "7.0.2"
+	},
+	"dependencies": {
+		"zod": "4.6.7"
+	}
+}
