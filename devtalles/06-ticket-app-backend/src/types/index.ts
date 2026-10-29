@@ -55,5 +55,5 @@ export type ServerMessage =
 
 export interface HandleResult {
 	personal: ServerMessage[];
-	boardcast: ServerMessage[];
+	broadcast: ServerMessage[];
 }
