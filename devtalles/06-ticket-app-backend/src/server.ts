@@ -61,8 +61,11 @@ export const createServer = () => {
 				for (const broadcastMessage of broadcast) {
 					// si es para todos tiene que ser con un .PUBLISH
 					ws.publish(
-						JSON.stringify(broadcastMessage),
-						SERVER_CONFIG.defaultChannelName,
+						SERVER_CONFIG.defaultChannelName, // primero el canal
+						JSON.stringify(broadcastMessage), // después la data que tiene que recibir
+						// si los pones al reves, al estar suscrito a la data, nunca va a escuchar el otro usuario
+						// nada porque no existe ese canal pero al hacer un reaload sí le va a cargar porque
+						// esa data estaba en el server y al hacerlo, la devuleve
 					);
 				}
 			},
