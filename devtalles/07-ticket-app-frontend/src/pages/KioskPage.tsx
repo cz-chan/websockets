@@ -192,9 +192,19 @@ export function KioskPage() {
 
 	const handleResponse = useCallback((response: ServerMessage) => {
 		// console.log(response);
-		if (response.type === "TICKET_CREATED") {
-			setAssignedTicket(response.payload.ticket);
-			setIsTicketModalOpen(true);
+
+		// también se podría usar un switch para posibles futuras modificaciones en evz de if
+		// if (response.type === "TICKET_CREATED") {
+		// 	setAssignedTicket(response.payload.ticket);
+		// 	setIsTicketModalOpen(true);
+		// }
+
+		switch (response.type) {
+			case "TICKET_CREATED": {
+				setAssignedTicket(response.payload.ticket);
+				setIsTicketModalOpen(true);
+				break;
+			}
 		}
 	}, []);
 
