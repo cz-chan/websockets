@@ -50,15 +50,35 @@
 			const PROJECT_PORT = 3200;
 
 			// creación de cookies de manera estandar = session + jwt -----
-			// const session = {
-			// 	id: 1,
-			// 	sessionId: "abc123",
-			// };
+			const session = {
+				id: 1,
+				sessionId: "abc123",
+			};
 
-			// const jwt = "untoken-jwt";
-			// // mandar las cookies al navegador
-			// document.cookie = `session=${JSON.stringify(session)}`;
-			// document.cookie = `X-Token=${jwt}`; // el X-... indica que es token personalizado
+			const jwt = "untoken-jwt";
+			// mandar las cookies al navegador
+			document.cookie = `session=${JSON.stringify(session)}`;
+			document.cookie = `X-Token=${jwt}`; // el X-... indica que es token personalizado
+
+			const messageNextTicket = {
+				type: "REQUEST_NEXT_TICKET",
+				payload: { deskNumber: 1, forceNormalTicket: false },
+			};
+
+			const messageGetState = {
+				type: "GET_STATE",
+			};
+
+			const messageCreateTicket = {
+				type: "CREATE_TICKET",
+				payload: { isPreferential: false },
+			};
+
+			const messageCreatePreferentialTicket = {
+				type: "CREATE_TICKET",
+				payload: { isPreferential: true },
+			};
+
 			/* ---- */
 
 			// cookies
@@ -116,7 +136,7 @@
 				};
 
 				socket.onmessage = (event) => {
-					console.log(event.data);
+					// console.log(event.data);
 
 					showMessage(event.data);
 				};
