@@ -5,7 +5,8 @@
 1. Clonar proyecto
 2. Ejecutar `bun install`
 3. Crear `.env` basado en `.env.template`
-4. Ejecutar `bun run dev`
+4. Ejecutar `bun seed` para crear la semilla en la db
+5. Ejecutar `bun run dev`
 
 ### Probar en el navegador
 
@@ -14,10 +15,10 @@
 
 ```javascript
 const message = {
-  type: 'ALGUN_TIPO_DE_MENSAJE',
-  payload: {
-    id: 'un-identificador-de-un-item',
-  },
+	type: "ALGUN_TIPO_DE_MENSAJE",
+	payload: {
+		id: "un-identificador-de-un-item",
+	},
 };
 ```
 
@@ -37,9 +38,9 @@ Ejemplo de mensaje:
 
 ```javascript
 const message = {
-  type: 'ALGUN_TIPO_DE_MENSAJE',
-  payload: {
-    id: 'un-identificador-de-un-item',
-  },
+	type: "ALGUN_TIPO_DE_MENSAJE",
+	payload: {
+		id: "un-identificador-de-un-item",
+	},
 };
 ```
