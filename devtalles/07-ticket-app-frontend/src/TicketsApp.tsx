@@ -23,7 +23,7 @@ export default function TicketsApp() {
 							element={<DeskSelectPage />}
 						/>
 						<Route
-							path="/desk"
+							path="/desk/:deskNumber"
 							element={<DeskPage />}
 						/>
 						<Route
