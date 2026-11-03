@@ -1,0 +1,76 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/**
+ * hay varias opciones para craer los esquemas de la db:
+ * 1. se puede crear en la propia db las tablas, relaciones y después hacer un pull de dicha db
+ * para que prima lo traiga a este archivo
+ * 2. se crea aquí el propio modelo sin tener que tocar sql y directamente prima lo lleva a la db
+ * (esta es la opción que se usa aquí)
+ */
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // relaciones
+  groupMessages GroupMessage[] // relación del usuario con la tabla de mensajes. 1 a muchos
+
+  // necesitas alias para estas relaciones ya que ambas relacones del DirectMessage apuntan
+  // a la misma tabla
+  sentDirectMessages    DirectMessage[] @relation("SentMessages")
+  recivedDirectMessages DirectMessage[] @relation("RecivedMessages")
+}
+
+model Group {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // relaciones
+  groupMessages GroupMessage[] // esta es la relación del grupo con los group messages. 1 a muchos
+}
+
+model GroupMessage {
+  id       String @id @default(uuid())
+  content  String
+  senderId String
+  groupId  String // debe apuntar al id del Group
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // relaciones
+  sender User  @relation(fields: [senderId], references: [id]) // esto se leería como: muchos a 1
+  group  Group @relation(fields: [groupId], references: [id])
+}
+
+model DirectMessage {
+  id         String @id @default(uuid())
+  content    String
+  senderId   String
+  receiverId String // debe apuntar al id del usuario que está enviando el mensaje
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // relaciones
+  sender  User @relation("SentMessages", fields: [senderId], references: [id])
+  reciver User @relation("RecivedMessages", fields: [receiverId], references: [id])
+}
