@@ -6,7 +6,7 @@
 	"scripts": {
 		"start": "bun src/index.ts",
 		"dev": "bun --hot src/index.ts",
-		"create_db": "bun --env-file=.env --bun run prisma"
+		"seed": "bun seed/index.ts"
 	},
 	"devDependencies": {
 		"@types/bun": "1.4.4",
