@@ -4,6 +4,7 @@ import indexHTML from "../public/index.html";
 import { generateUuid } from "./utils/generate-uuid";
 import type { WebSocketData } from "./types";
 import { handleMessage } from "./handlers/message.handler";
+import { handleApiRequest } from "./handlers-rest";
 
 export const createServer = () => {
 	const server = Bun.serve<WebSocketData>({
@@ -13,7 +14,14 @@ export const createServer = () => {
 			"/": indexHTML,
 		},
 
-		fetch(req, server) {
+		async fetch(req, server) {
+			// petición post para el login. solo si existe una petición POST al /api/login
+			// se abre la pantalla login. en caso de no haberla, pasa directamente al ws
+			const response = await handleApiRequest(req);
+			if (response) {
+				return response;
+			}
+
 			//* Identificar nuestros clientes
 			const clientId = generateUuid();
 			const upgraded = server.upgrade(req, {
