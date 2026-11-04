@@ -1,5 +1,6 @@
 import z from "zod";
 import { prisma } from "../prisma/db";
+import { generateJWT } from "../utils/jwt-validation";
 
 interface AuthResponse {
 	token: string;
@@ -73,8 +74,7 @@ const handleLogin = async (req: Request): Promise<Response> => {
 			});
 		}
 
-		// TODO
-		const token = "newToken";
+		const token = await generateJWT(user.id);
 
 		// valido el body que le voy a enviar
 		const bodyResponse: AuthResponse = {
