@@ -8,6 +8,13 @@ export interface ChatMessage {
 	content: string;
 	createdAt: number; // es más facil manejar números que fechas
 }
+
+// en un grupo de chat, SIEMPRE va a haber un groupId por lo que esto es para grupos y el otro para
+// chat privados
+export interface GroupChatMessage extends ChatMessage {
+	groupId: string;
+}
+
 export interface Sender {
 	id: string;
 	name: string;
