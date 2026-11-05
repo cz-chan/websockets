@@ -1,6 +1,6 @@
 import { SERVER_CONFIG } from "../config/server-config";
 import { prisma } from "../prisma/db";
-import type { ChatMessage } from "../types/chat-message.type";
+import type { ChatMessage, GroupChatMessage } from "../types/chat-message.type";
 
 class ChatMessageService {
 	// mensajes grupales
@@ -8,9 +8,10 @@ class ChatMessageService {
 		content: string,
 		senderId: string,
 		groupId?: string,
-	): Promise<ChatMessage> {
+	): Promise<GroupChatMessage> {
 		// usar por defecto el groupId que está en las .env
-		if (!groupId) {
+		// no pongo if(!group){...} porque un string vacio ("") sería válido y no lo quiero
+		if (groupId === undefined) {
 			// el servicio depende directamente de Prisma. Si cambias de ORM,
 			// tocas todos los servicios, y para hacer tests tienes que mockear prisma
 			// por lo que estás creando una posible deuda técnica. deberías usar un
@@ -40,6 +41,8 @@ class ChatMessageService {
 			if (!defaultGroup) {
 				throw new Error("Default group not found");
 			}
+
+			groupId = defaultGroup.id;
 		}
 
 		// obtenemos el sender del mensaje para poder devolver del sender el emaily el name
@@ -55,7 +58,7 @@ class ChatMessageService {
 		const groupMessage = await prisma.groupMessage.create({
 			data: {
 				content,
-				groupId: "", // como puede o no venir, tengo que hacer que tenga un "" y no undefined
+				groupId,
 				senderId,
 			},
 		});
@@ -114,3 +117,7 @@ class ChatMessageService {
 
 	// mensajes directos
 }
+
+// creo la única instancia que va a haber de chatMessaheService (podría hacerse desde el server
+// para centralizarlo todo)
+export const chatMessageService = new ChatMessageService();
